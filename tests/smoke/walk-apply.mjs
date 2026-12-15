@@ -1,0 +1,73 @@
+// Review aid: walks the public application at 360px and screenshots every step into <outDir>.
+//   node tests/smoke/walk-apply.mjs <outDir>
+import { chromium } from "@playwright/test";
+import pg from "pg";
+import "dotenv/config";
+
+const out = process.argv[2] ?? "walk";
+const BASE = process.env.BASE_URL ?? "http://localhost:3100";
+const db = new pg.Client({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
+await db.connect();
+const otp = async (t) => { for (let k = 0; k < 40; k++) { const c = (await db.query("select code from otp_codes where target=$1 and consumed_at is null order by created_at desc limit 1", [t])).rows[0]?.code; if (c) return c; await new Promise((r) => setTimeout(r, 500)); } throw new Error("no otp for " + t); };
+const stamp = Date.now().toString().slice(-7);
+const email = `walk.${stamp}@example.com`, mobile = `97${stamp.padStart(8, "0").slice(-8)}`;
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+
+const browser = await chromium.launch();
+const page = await (await browser.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2 })).newPage();
+let i = 0;
+const shot = async (name, full = true) => { await page.waitForTimeout(400); await page.screenshot({ path: `${out}/${String(++i).padStart(2, "0")}-${name}.png`, fullPage: full }); };
+
+await page.goto(`${BASE}/apply`); await shot("programmes");
+await page.goto(`${BASE}/apply/MBA`); await shot("batch");
+await page.getByRole("button", { name: /start application|continue/i }).click();
+await page.getByLabel("Full name").waitFor(); await shot("personal-empty");
+await page.getByRole("button", { name: "Save details" }).click(); await shot("personal-validation");
+await page.getByLabel("Full name").fill("Walk Review");
+await page.getByLabel("Email").fill(email);
+await page.getByLabel("Mobile (10 digits)").fill(mobile);
+await page.getByLabel("Date of birth").fill("1995-02-02");
+await page.getByLabel("PIN code").fill("754006");
+await page.getByLabel("Address").fill("1 Main Road");
+await page.getByLabel("City").fill("Cuttack");
+await page.getByLabel("State").fill("Odisha");
+await page.getByRole("button", { name: "Save details" }).click();
+await page.getByRole("button", { name: "Send code" }).first().waitFor(); await shot("verify-contacts");
+await page.getByRole("button", { name: "Send code" }).first().click();
+await page.getByLabel("Email verification code").fill("000000");
+await page.getByRole("button", { name: "Verify", exact: true }).click(); await shot("otp-wrong-code");
+await page.getByLabel("Email verification code").fill(await otp(email));
+await page.getByRole("button", { name: "Verify", exact: true }).click();
+await page.getByLabel("Email verification code").waitFor({ state: "detached" });
+await page.getByRole("button", { name: "Send code" }).first().click();
+await page.getByLabel("Mobile verification code").fill(await otp(mobile));
+await page.getByRole("button", { name: "Verify", exact: true }).click();
+await page.waitForTimeout(800); await shot("verified");
+await page.getByRole("button", { name: /^continue/i }).click();
+await page.getByLabel("Percentage").first().waitFor(); await shot("academics");
+for (const [k, v] of [["Board / University", ["CBSE", "CBSE", "Utkal"]], ["Year", ["2010", "2012", "2016"]], ["Percentage", ["45", "48", "42"]]]) for (let j = 0; j < 3; j++) await page.getByLabel(k).nth(j).fill(v[j]);
+await page.getByRole("button", { name: /save & check eligibility/i }).click(); await page.waitForTimeout(1200); await shot("eligibility-warning");
+await page.getByRole("button", { name: /^continue/i }).click();
+await page.locator('input[type="file"]').first().waitFor({ state: "attached" }); await shot("documents");
+const n = await page.locator('input[type="file"]').count();
+for (let j = 0; j < n; j++) { await page.locator('input[type="file"]').nth(j).setInputFiles({ name: `d${j}.png`, mimeType: "image/png", buffer: PNG }); await page.getByText("Replace").nth(j).waitFor({ timeout: 30000 }); }
+await shot("documents-done");
+await page.getByRole("button", { name: /^continue/i }).click();
+await page.getByRole("button", { name: /send aadhaar otp/i }).click();
+await page.getByLabel("Aadhaar OTP").fill("111111"); await page.getByRole("button", { name: /confirm/i }).click(); await shot("aadhaar-wrong");
+await page.getByLabel("Aadhaar OTP").fill("123456"); await page.getByRole("button", { name: /confirm/i }).click();
+await page.getByText("Identity verified").first().waitFor();
+await page.getByRole("button", { name: /^continue/i }).click(); await shot("consent");
+await page.getByRole("checkbox", { name: /accept declaration/i }).click();
+await page.getByRole("button", { name: /^continue/i }).click(); await shot("review");
+await page.getByRole("checkbox", { name: /not a robot/i }).check();
+await page.getByRole("button", { name: /submit application/i }).click(); await page.waitForTimeout(2500); await shot("submitted");
+const tid = (await db.query("select tracking_id from applications where email=$1", [email])).rows[0]?.tracking_id;
+await page.goto(`${BASE}/apply/status`); await shot("status-form");
+await page.getByLabel("Tracking ID").fill(tid); await page.getByLabel("Registered email or mobile").fill("wrong@example.com");
+await page.getByRole("button", { name: /show status/i }).click(); await shot("status-nomatch");
+await page.getByLabel("Tracking ID").fill(tid); await page.getByLabel("Registered email or mobile").fill(email);
+await page.getByRole("button", { name: /show status/i }).click(); await page.waitForURL(/apply\/status\/SSU/); await shot("tracker");
+console.log("tracking id", tid, "email", email);
+await browser.close();
+await db.end();

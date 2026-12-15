@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="#9A3B2E"/>
+  <rect x="36" y="36" width="440" height="440" rx="84" fill="none" stroke="#E0A84A" stroke-width="10"/>
+  <text x="256" y="300" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="196" font-weight="700" fill="#FBF6EE" letter-spacing="6">SSU</text>
+  <text x="256" y="372" text-anchor="middle" font-family="Georgia, serif" font-size="40" fill="#E0A84A" letter-spacing="10">ONLINE</text>
+</svg>

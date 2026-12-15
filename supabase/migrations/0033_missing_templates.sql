@@ -1,0 +1,31 @@
+-- Stage 19 (v2): notification templates referenced by the code but never created — those emails/SMS went out
+-- with only a generic title and an empty body (found reading the mock mail log in Stage 18/19).
+insert into public.notification_templates(key, subject, body, sms, channels) values
+ ('exam_terminated',
+  'Your exam was ended by the proctor – {{exam}}',
+  E'Your exam "{{exam}}" was ended by the proctor.\n\nReason recorded: {{reason}}\n\nAnswers saved up to that point are kept. Your result for this subject is withheld until the Unfair Means (UFM) committee reviews the case; you will be contacted and may present your side. Contact the OL Cell through Support if you believe this was a technical problem.',
+  'SSU: your exam {{exam}} was ended by the proctor. Result withheld pending review. See your dashboard.',
+  '{dashboard,email,sms}'),
+ ('evaluation_assigned',
+  'New script to evaluate – {{script}}',
+  E'Script {{script}} has been assigned to you for evaluation. Scripts are anonymous; please complete marking within the evaluation window.',
+  null, '{dashboard,email}'),
+ ('mentor_escalation',
+  'Mentor escalation – {{learner}}',
+  E'{{mentor}} has escalated a concern about {{learner}}:\n\n{{subject}}\n\nA support ticket has been opened for follow-up.',
+  null, '{dashboard,email}'),
+ ('mentor_session',
+  'Mentor session: {{title}} – {{when}}',
+  E'{{mentor}} has scheduled a mentor session "{{title}}" on {{when}} IST ({{duration}} minutes).\n\nJoin: {{join_url}}',
+  'SSU: mentor session {{title}} on {{when}}. Join from your dashboard.',
+  '{dashboard,email,sms}'),
+ ('re_evaluation_resolved',
+  'Re-evaluation result – {{subject}}',
+  E'Your re-evaluation request for {{subject}} has been reviewed. Exam marks after review: {{marks}}. Your results page shows the updated subject result.',
+  'SSU: re-evaluation for {{subject}} is complete. Check your results.',
+  '{dashboard,email,sms}'),
+ ('dropout_risk',
+  'Learner needs attention – {{name}}',
+  E'{{name}} ({{enrolment_id}}) has a dropout-risk score of {{score}}/100.\nReasons: {{reasons}}.\n\nPlease reach out this week and log the interaction.',
+  null, '{dashboard,email}')
+on conflict (key) do nothing;

@@ -1,0 +1,16 @@
+node_modules
+.next
+dist
+out
+.env
+.env.*
+!.env.example
+.env.supabase
+SupabaseDetails.txt
+*.log
+.turbo
+coverage
+playwright-report
+test-results
+.DS_Store
+supabase/.temp

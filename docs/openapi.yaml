@@ -1,0 +1,675 @@
+openapi: 3.1.0
+info:
+  title: SSU ODL LMS Integration API
+  version: 1.0.0
+  description: |
+    REST API for external systems (university ERP, exam cell, proctoring and plagiarism vendors) plus the
+    signature-authenticated webhooks and the cron job runner of the Sri Sri University Online & Distance Learning LMS.
+    Human-readable guide: docs/API.md. Edge Function mirrors of the webhooks/jobs: supabase/functions/README.md.
+servers:
+  - url: https://odl.srisriuniversity.edu.in
+    description: Production (Vercel, bom1)
+  - url: http://localhost:3000
+    description: Local
+tags:
+  - name: Students
+  - name: Fees
+  - name: Results
+  - name: Exams
+  - name: Vendor callbacks
+  - name: Certificates
+  - name: Webhooks
+  - name: Jobs
+  - name: Health
+
+security:
+  - ApiKey: []
+
+paths:
+  /api/v1/students:
+    get:
+      tags: [Students]
+      summary: List enrolled students
+      description: Scope `erp:read`.
+      parameters:
+        - { name: program, in: query, schema: { type: string }, description: Program code (MBA) or uuid }
+        - { name: batch, in: query, schema: { type: string }, description: Intake label (Jul-2026) or uuid }
+        - { name: status, in: query, schema: { type: string }, description: Comma-separated student statuses }
+        - { name: q, in: query, schema: { type: string }, description: Name / email search }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of students
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paged'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Student' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/students/{enrolmentId}:
+    get:
+      tags: [Students]
+      summary: Get one student by enrolment number or uuid
+      description: Scope `erp:read`. URL-encode slashes in the enrolment number (`SSU%2FOL%2FMBA%2F2026%2F0001`).
+      parameters:
+        - { name: enrolmentId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Student with status history, semester results and invoices
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StudentDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /api/v1/students/import:
+    post:
+      tags: [Students]
+      summary: Import admitted students from the ERP
+      description: |
+        Scope `erp:write`. Creates the auth user, an application in SHORTLISTED, transitions it to FEE_PAID and enrols
+        (enrolment id, mentor, batch group, welcome notification). Idempotent per student/program/batch. Max 500 rows.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: array
+                  items: { $ref: '#/components/schemas/ImportRow' }
+                - type: object
+                  properties:
+                    students: { type: array, items: { $ref: '#/components/schemas/ImportRow' } }
+      responses:
+        '200':
+          description: Per-row results
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImportResult' }
+        '422': { description: Every row failed, content: { application/json: { schema: { $ref: '#/components/schemas/ImportResult' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /api/v1/fees:
+    get:
+      tags: [Fees]
+      summary: Invoices with payments
+      description: Scope `erp:read`.
+      parameters:
+        - { name: status, in: query, schema: { type: string }, description: Comma list of due,paid,overdue,cancelled,refunded }
+        - { name: enrolment_id, in: query, schema: { type: string } }
+        - { name: student, in: query, schema: { type: string, format: uuid } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of invoices
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paged'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Invoice' } }
+                      page_totals: { type: object, additionalProperties: { type: number } }
+                      currency: { type: string, example: INR }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /api/v1/results:
+    get:
+      tags: [Results]
+      summary: Results for a batch-semester
+      description: Scope `exam:read`.
+      parameters:
+        - { name: batch_semester_id, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: enrolment_id, in: query, schema: { type: string } }
+        - { name: published, in: query, schema: { type: boolean } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Subject-wise results and semester summaries
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paged'
+                  - type: object
+                    properties:
+                      batch_semester: { type: object }
+                      data: { type: array, items: { $ref: '#/components/schemas/Result' } }
+                      semester_results: { type: array, items: { $ref: '#/components/schemas/SemesterResult' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    post:
+      tags: [Results]
+      summary: Upload external (term-end) marks
+      description: |
+        Scope `exam:write`. Marks for students with an exam attempt are stored as moderated evaluations; otherwise
+        upserted into results.external_marks. `process: true` re-runs process_results (unpublished).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [batch_semester_id, marks]
+              properties:
+                batch_semester_id: { type: string, format: uuid }
+                process: { type: boolean, default: false }
+                marks:
+                  type: array
+                  maxItems: 2000
+                  items:
+                    type: object
+                    required: [enrolment_id, external_marks]
+                    properties:
+                      enrolment_id: { type: string, description: Enrolment number or uuid }
+                      subject_code: { type: string }
+                      subject_id: { type: string, format: uuid }
+                      external_marks: { type: number, minimum: 0 }
+                      evaluator_ref: { type: string }
+      responses:
+        '200':
+          description: Per-mark results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  summary: { type: object, properties: { total: { type: integer }, ok: { type: integer }, errors: { type: integer }, processed: { type: [integer, 'null'] } } }
+                  results: { type: array, items: { type: object, properties: { index: { type: integer }, ok: { type: boolean }, mode: { type: string, enum: [evaluation, results] }, error: { type: string } } } }
+        '422': { description: Every mark failed }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /api/v1/exams/schedule:
+    get:
+      tags: [Exams]
+      summary: Exam timetable
+      description: Scope `exam:read`.
+      parameters:
+        - { name: batch_semester_id, in: query, schema: { type: string, format: uuid } }
+        - { name: type, in: query, schema: { type: string, enum: [term_end, backlog, supplementary] } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of exams
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paged'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Exam' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /api/v1/proctoring/events:
+    post:
+      tags: [Vendor callbacks]
+      summary: Record proctoring flags (API key)
+      description: Scope `proctoring:webhook`. Same processing as /api/webhooks/proctoring.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/ProctoringEvent'
+                - type: array
+                  items: { $ref: '#/components/schemas/ProctoringEvent' }
+                - type: object
+                  properties: { events: { type: array, items: { $ref: '#/components/schemas/ProctoringEvent' } } }
+      responses:
+        '200': { $ref: '#/components/responses/BatchResult' }
+        '207': { $ref: '#/components/responses/BatchResult' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /api/v1/turnitin/reports:
+    post:
+      tags: [Vendor callbacks]
+      summary: Record similarity reports (API key)
+      description: Scope `turnitin:webhook`. Same processing as /api/webhooks/turnitin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/TurnitinReport'
+                - type: array
+                  items: { $ref: '#/components/schemas/TurnitinReport' }
+      responses:
+        '200': { $ref: '#/components/responses/BatchResult' }
+        '207': { $ref: '#/components/responses/BatchResult' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /api/v1/certificates/verify/{token}:
+    get:
+      tags: [Certificates]
+      summary: Verify a certificate QR token
+      security: []
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string, pattern: '^[A-Za-z0-9_-]{8,128}$' } }
+      responses:
+        '200':
+          description: Valid certificate
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CertificateVerification' }
+        '404':
+          description: Unknown or revoked token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CertificateVerification' }
+
+  /api/webhooks/payments:
+    post:
+      tags: [Webhooks]
+      summary: Payment gateway webhook (Razorpay format)
+      security: [{ RazorpaySignature: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RazorpayEvent' }
+      responses:
+        '200':
+          description: Processed (also returned for idempotent duplicates and failed-payment events)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentOutcome' }
+        '401': { description: Invalid signature }
+        '404': { description: No payment row for order_id }
+
+  /api/webhooks/proctoring:
+    post:
+      tags: [Webhooks]
+      summary: Proctoring vendor webhook
+      security: [{ ProctoringSignature: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/ProctoringEvent'
+                - type: array
+                  items: { $ref: '#/components/schemas/ProctoringEvent' }
+      responses:
+        '200': { $ref: '#/components/responses/BatchResult' }
+        '401': { description: Invalid signature }
+
+  /api/webhooks/turnitin:
+    post:
+      tags: [Webhooks]
+      summary: Turnitin similarity webhook
+      security: [{ TurnitinSignature: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/TurnitinReport'
+                - type: array
+                  items: { $ref: '#/components/schemas/TurnitinReport' }
+      responses:
+        '200': { $ref: '#/components/responses/BatchResult' }
+        '401': { description: Invalid signature }
+
+  /api/cron/{job}:
+    parameters:
+      - { name: job, in: path, required: true, schema: { type: string, enum: [create-meetings, reminders, sync-attendance, dropout-risk, retention-purge, results] } }
+    get:
+      tags: [Jobs]
+      summary: Run a scheduled job (Vercel cron)
+      security: [{ CronSecret: [] }, { JobSecret: [] }]
+      responses:
+        '200': { description: Job result, content: { application/json: { schema: { $ref: '#/components/schemas/JobResult' } } } }
+        '401': { description: Missing or wrong secret }
+        '404': { description: Unknown job }
+        '500': { description: Job failed, content: { application/json: { schema: { $ref: '#/components/schemas/JobResult' } } } }
+    post:
+      tags: [Jobs]
+      summary: Run a job with a payload
+      security: [{ CronSecret: [] }, { JobSecret: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Job-specific. results -> {batch_semester_id, publish, promote?, notify?, actor_id?}; create-meetings -> {days?}; sync-attendance -> {limit?}
+              additionalProperties: true
+      responses:
+        '200': { description: Job result, content: { application/json: { schema: { $ref: '#/components/schemas/JobResult' } } } }
+        '401': { description: Missing or wrong secret }
+
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Liveness for uptime monitors
+      security: []
+      responses:
+        '200': { description: ok }
+        '503': { description: database unreachable }
+
+  /api/status:
+    get:
+      tags: [Health]
+      summary: Component status for the public /status page
+      security: []
+      responses:
+        '200':
+          description: Status report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [ok, degraded, major_outage] }
+                  overall: { type: string, enum: [operational, degraded, down] }
+                  components:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        status: { type: string, enum: [operational, degraded, down] }
+                        latency_ms: { type: integer }
+                        detail: { type: string }
+                  uptime_seconds: { type: integer }
+                  version: { type: string }
+                  region: { type: string }
+                  time: { type: string, format: date-time }
+        '503': { description: a component is down }
+
+components:
+  securitySchemes:
+    ApiKey:
+      type: http
+      scheme: bearer
+      description: API key `ssu_...` from api_keys (sha256 hash + scopes). Send as `Authorization: Bearer <key>`.
+    RazorpaySignature:
+      type: apiKey
+      in: header
+      name: x-razorpay-signature
+      description: hex(HMAC-SHA256(raw body, RAZORPAY_WEBHOOK_SECRET || "mock"))
+    ProctoringSignature:
+      type: apiKey
+      in: header
+      name: x-proctoring-signature
+      description: hex(HMAC-SHA256(raw body, PROCTORING_WEBHOOK_SECRET || "mock"))
+    TurnitinSignature:
+      type: apiKey
+      in: header
+      name: x-turnitin-signature
+      description: hex(HMAC-SHA256(raw body, TURNITIN_WEBHOOK_SECRET || "mock"))
+    CronSecret:
+      type: http
+      scheme: bearer
+      description: CRON_SECRET (what Vercel cron sends)
+    JobSecret:
+      type: apiKey
+      in: header
+      name: x-job-secret
+      description: JOB_SECRET shared with the Supabase Edge Functions
+
+  parameters:
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, default: 25 }, description: Max 200 (students), 500 (fees/exams), 1000 (results) }
+
+  responses:
+    Unauthenticated: { description: Missing / invalid API key, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: Key lacks the required scope, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    BadRequest: { description: Validation error, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NotFound: { description: Not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    BatchResult:
+      description: Per-item outcomes (207 when mixed)
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              ok: { type: boolean }
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    ok: { type: boolean }
+                    status: { type: integer }
+                    message: { type: string }
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string, enum: [unauthenticated, forbidden, bad_request, not_found, too_large, internal] }
+            message: { type: string }
+            details: {}
+    Paged:
+      type: object
+      properties:
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+        pages: { type: integer }
+    Student:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        enrolment_id: { type: string, example: SSU/OL/MBA/2026/0001 }
+        status: { type: string, enum: [ENROLLED, ACTIVE, EXAM_REGISTERED, RESULT_DECLARED, PROMOTED, BACKLOG, DEGREE_ELIGIBLE, GRADUATED, ALUMNI, SUSPENDED, WITHDRAWN] }
+        current_semester: { type: integer }
+        credits_earned: { type: integer }
+        cgpa: { type: [number, 'null'] }
+        workspace_email: { type: [string, 'null'] }
+        created_at: { type: string, format: date-time }
+        student:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            full_name: { type: string }
+            email: { type: [string, 'null'] }
+            mobile: { type: [string, 'null'] }
+            gender: { type: [string, 'null'] }
+            category: { type: [string, 'null'] }
+            dob: { type: [string, 'null'], format: date }
+        program: { type: object, properties: { code: { type: string }, name: { type: string } } }
+        batch: { type: object, properties: { intake_label: { type: string }, start_date: { type: string, format: date } } }
+    StudentDetail:
+      allOf:
+        - $ref: '#/components/schemas/Student'
+        - type: object
+          properties:
+            status_history: { type: array, items: { type: object } }
+            semester_results: { type: array, items: { $ref: '#/components/schemas/SemesterResult' } }
+            invoices: { type: array, items: { $ref: '#/components/schemas/Invoice' } }
+    ImportRow:
+      type: object
+      required: [full_name, email, program, batch]
+      properties:
+        full_name: { type: string }
+        email: { type: string, format: email }
+        mobile: { type: string }
+        program: { type: string, description: Program code or uuid }
+        batch: { type: string, description: Intake label or uuid }
+        dob: { type: string, format: date }
+        gender: { type: string }
+        category: { type: string }
+        external_id: { type: string }
+        fee_paid: { type: boolean, default: true }
+        notify: { type: boolean, default: true }
+    ImportResult:
+      type: object
+      properties:
+        summary: { type: object, properties: { total: { type: integer }, enrolled: { type: integer }, exists: { type: integer }, errors: { type: integer } } }
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              index: { type: integer }
+              email: { type: string }
+              ok: { type: boolean }
+              status: { type: string, enum: [enrolled, exists, error] }
+              enrolment_id: { type: string }
+              enrolment_uuid: { type: string, format: uuid }
+              application_id: { type: string, format: uuid }
+              user_id: { type: string, format: uuid }
+              error: { type: string }
+    Invoice:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        invoice_no: { type: string }
+        description: { type: [string, 'null'] }
+        line_items: { type: array, items: { type: object } }
+        amount: { type: number }
+        status: { type: string, enum: [due, paid, overdue, cancelled, refunded] }
+        due_at: { type: [string, 'null'], format: date-time }
+        paid_at: { type: [string, 'null'], format: date-time }
+        created_at: { type: string, format: date-time }
+        student: { type: object }
+        enrolment: { type: [object, 'null'] }
+        application: { type: [object, 'null'] }
+        payments:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              gateway: { type: string }
+              order_id: { type: [string, 'null'] }
+              payment_id: { type: [string, 'null'] }
+              amount: { type: number }
+              status: { type: string, enum: [created, captured, failed] }
+              receipt_no: { type: [string, 'null'] }
+              created_at: { type: string, format: date-time }
+    Result:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        internal_marks: { type: number }
+        external_marks: { type: number }
+        total: { type: number }
+        grade: { type: [string, 'null'] }
+        grade_points: { type: [number, 'null'] }
+        status: { type: string, enum: [pass, fail, absent, pending] }
+        published: { type: boolean }
+        enrolment: { type: object, properties: { id: { type: string }, enrolment_id: { type: string }, student: { type: object } } }
+        subject: { type: object, properties: { code: { type: string }, name: { type: string }, credits: { type: integer } } }
+    SemesterResult:
+      type: object
+      properties:
+        enrolment: { type: object }
+        sgpa: { type: [number, 'null'] }
+        credits_earned: { type: integer }
+        backlogs: { type: integer }
+        outcome: { type: [string, 'null'], enum: [promoted, backlog, null] }
+        published_at: { type: [string, 'null'], format: date-time }
+    Exam:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        duration_minutes: { type: integer }
+        max_marks: { type: number }
+        pass_marks: { type: number }
+        grace_minutes: { type: integer }
+        proctoring_config: { type: object }
+        subject: { type: object }
+        schedule: { type: object }
+        registrations: { type: array, items: { type: object, properties: { count: { type: integer } } } }
+    ProctoringEvent:
+      type: object
+      required: [sessionRef, type, severity]
+      properties:
+        sessionRef: { type: string, description: proctoring_sessions.session_ref }
+        type: { type: string, example: multiple_faces }
+        severity: { type: string, enum: [low, medium, high] }
+        at: { type: string, format: date-time }
+        note: { type: string }
+        meta: { type: object, additionalProperties: true }
+    TurnitinReport:
+      type: object
+      required: [submissionId, similarityScore]
+      properties:
+        submissionId: { type: string, format: uuid }
+        similarityScore: { type: number, minimum: 0, maximum: 100 }
+        reportUrl: { type: string, format: uri }
+        status: { type: string }
+    RazorpayEvent:
+      type: object
+      properties:
+        event: { type: string, example: payment.captured }
+        payload:
+          type: object
+          properties:
+            payment:
+              type: object
+              properties:
+                entity:
+                  type: object
+                  properties:
+                    id: { type: string, example: pay_123 }
+                    order_id: { type: string, example: order_mock_1 }
+                    amount: { type: integer, description: paise }
+                    currency: { type: string, example: INR }
+                    status: { type: string, enum: [captured, authorized, failed, refunded] }
+    PaymentOutcome:
+      type: object
+      properties:
+        ok: { type: boolean }
+        status: { type: integer }
+        message: { type: string }
+        payment_id: { type: string, format: uuid }
+        invoice_id: { type: string, format: uuid }
+        receipt_no: { type: string, example: SSU/RCPT/2026/9A3B7C1D }
+        enrolment_id: { type: string, format: uuid, description: Set when an application fee created an enrolment }
+        duplicate: { type: boolean }
+    CertificateVerification:
+      type: object
+      properties:
+        token: { type: string }
+        valid: { type: boolean }
+        type: { type: string, enum: [marksheet, provisional, degree, id_card, hall_ticket, receipt] }
+        name: { type: string }
+        program: { type: string }
+        enrolment_id: { type: string }
+        batch: { type: string }
+        issued_at: { type: string, format: date-time }
+        sha256: { type: string }
+        verified_at: { type: string, format: date-time }
+    JobResult:
+      type: object
+      properties:
+        job: { type: string }
+        ok: { type: boolean }
+        ms: { type: integer }
+        summary: { type: object, additionalProperties: true }
+        errors: { type: array, items: { type: string } }

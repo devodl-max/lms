@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["bom1"],
+  "crons": [
+    { "path": "/api/cron/create-meetings", "schedule": "30 20 * * *" },
+    { "path": "/api/cron/reminders?daily=true", "schedule": "30 0 * * *" },
+    { "path": "/api/cron/sync-attendance?limit=500", "schedule": "30 18 * * *" },
+    { "path": "/api/cron/dropout-risk", "schedule": "30 21 * * 0" },
+    { "path": "/api/cron/retention-purge", "schedule": "30 22 * * *" }
+  ]
+}

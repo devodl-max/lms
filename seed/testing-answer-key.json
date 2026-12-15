@@ -1,0 +1,386 @@
+[
+ {
+  "subject": "PGDBA101",
+  "semester": 1,
+  "n": 1,
+  "text": "Which of these is a categorical (qualitative) variable?",
+  "key": "a",
+  "answer": "Customer's city"
+ },
+ {
+  "subject": "PGDBA101",
+  "semester": 1,
+  "n": 2,
+  "text": "Rating a hotel Poor / Average / Good / Excellent uses which scale?",
+  "key": "b",
+  "answer": "Ordinal"
+ },
+ {
+  "subject": "PGDBA101",
+  "semester": 1,
+  "n": 3,
+  "text": "Which variable is measured on a ratio scale?",
+  "key": "c",
+  "answer": "Annual income in ₹"
+ },
+ {
+  "subject": "PGDBA101",
+  "semester": 1,
+  "n": 4,
+  "text": "Data the analyst collects first-hand, e.g. through a survey, are called:",
+  "key": "d",
+  "answer": "Primary data"
+ },
+ {
+  "subject": "PGDBA101",
+  "semester": 1,
+  "n": 5,
+  "text": "The mean of 4, 6, 8 and 10 is:",
+  "key": "a",
+  "answer": "7"
+ },
+ {
+  "subject": "PGDBA101",
+  "semester": 1,
+  "n": 6,
+  "text": "The median of 3, 9, 4, 12, 7 is:",
+  "key": "b",
+  "answer": "7"
+ },
+ {
+  "subject": "PGDBA101",
+  "semester": 1,
+  "n": 7,
+  "text": "Which measure is least affected by a few extremely large incomes?",
+  "key": "c",
+  "answer": "Median"
+ },
+ {
+  "subject": "PGDBA101",
+  "semester": 1,
+  "n": 8,
+  "text": "The value that occurs most often in a data set is the:",
+  "key": "d",
+  "answer": "Mode"
+ },
+ {
+  "subject": "PGDBA101",
+  "semester": 1,
+  "n": 9,
+  "text": "The range of 12, 5, 20, 8 is:",
+  "key": "a",
+  "answer": "15"
+ },
+ {
+  "subject": "PGDBA101",
+  "semester": 1,
+  "n": 10,
+  "text": "Standard deviation measures:",
+  "key": "b",
+  "answer": "The spread of values around the mean"
+ },
+ {
+  "subject": "PGDBA101",
+  "semester": 1,
+  "n": 11,
+  "text": "If every value in a data set is increased by 10, the standard deviation:",
+  "key": "c",
+  "answer": "Stays the same"
+ },
+ {
+  "subject": "PGDBA101",
+  "semester": 1,
+  "n": 12,
+  "text": "Coefficient of variation is useful to compare:",
+  "key": "d",
+  "answer": "Relative variability of data sets with different units"
+ },
+ {
+  "subject": "PGDBA102",
+  "semester": 1,
+  "n": 1,
+  "text": "In a well-structured data table, each row should represent:",
+  "key": "a",
+  "answer": "One record (observation)"
+ },
+ {
+  "subject": "PGDBA102",
+  "semester": 1,
+  "n": 2,
+  "text": "Which function removes extra spaces from text?",
+  "key": "b",
+  "answer": "TRIM"
+ },
+ {
+  "subject": "PGDBA102",
+  "semester": 1,
+  "n": 3,
+  "text": "Duplicate customer rows should be:",
+  "key": "c",
+  "answer": "Identified and removed or merged before analysis"
+ },
+ {
+  "subject": "PGDBA102",
+  "semester": 1,
+  "n": 4,
+  "text": "Storing dates as text (e.g. \"12-Mar\") mainly causes:",
+  "key": "d",
+  "answer": "Wrong sorting and failed date calculations"
+ },
+ {
+  "subject": "PGDBA102",
+  "semester": 1,
+  "n": 5,
+  "text": "XLOOKUP / VLOOKUP is used to:",
+  "key": "a",
+  "answer": "Find a value from another table using a key"
+ },
+ {
+  "subject": "PGDBA102",
+  "semester": 1,
+  "n": 6,
+  "text": "A pivot table is best for:",
+  "key": "b",
+  "answer": "Summarising data by categories, e.g. sales by region"
+ },
+ {
+  "subject": "PGDBA102",
+  "semester": 1,
+  "n": 7,
+  "text": "VLOOKUP with FALSE (0) as the last argument looks for:",
+  "key": "c",
+  "answer": "An exact match"
+ },
+ {
+  "subject": "PGDBA102",
+  "semester": 1,
+  "n": 8,
+  "text": "SUMIFS adds values that:",
+  "key": "d",
+  "answer": "Meet one or more conditions"
+ },
+ {
+  "subject": "PGDBA102",
+  "semester": 1,
+  "n": 9,
+  "text": "To show the trend of monthly sales over a year, the best chart is:",
+  "key": "a",
+  "answer": "Line chart"
+ },
+ {
+  "subject": "PGDBA102",
+  "semester": 1,
+  "n": 10,
+  "text": "A dashboard should mainly show:",
+  "key": "b",
+  "answer": "A few key metrics that support decisions"
+ },
+ {
+  "subject": "PGDBA102",
+  "semester": 1,
+  "n": 11,
+  "text": "A pie chart works best when:",
+  "key": "c",
+  "answer": "A few parts make up a whole"
+ },
+ {
+  "subject": "PGDBA102",
+  "semester": 1,
+  "n": 12,
+  "text": "Conditional formatting in a dashboard is used to:",
+  "key": "d",
+  "answer": "Highlight values that need attention"
+ },
+ {
+  "subject": "PGDBA201",
+  "semester": 2,
+  "n": 1,
+  "text": "A correlation coefficient of −0.9 indicates:",
+  "key": "a",
+  "answer": "A strong negative linear relationship"
+ },
+ {
+  "subject": "PGDBA201",
+  "semester": 2,
+  "n": 2,
+  "text": "In y = a + bx, the slope b tells us:",
+  "key": "b",
+  "answer": "The change in y for a one-unit increase in x"
+ },
+ {
+  "subject": "PGDBA201",
+  "semester": 2,
+  "n": 3,
+  "text": "Correlation between two variables proves:",
+  "key": "c",
+  "answer": "Nothing about causation by itself"
+ },
+ {
+  "subject": "PGDBA201",
+  "semester": 2,
+  "n": 4,
+  "text": "R² of 0.80 in a regression means:",
+  "key": "d",
+  "answer": "80% of the variation in y is explained by the model"
+ },
+ {
+  "subject": "PGDBA201",
+  "semester": 2,
+  "n": 5,
+  "text": "Multiple regression uses:",
+  "key": "a",
+  "answer": "Two or more predictor variables"
+ },
+ {
+  "subject": "PGDBA201",
+  "semester": 2,
+  "n": 6,
+  "text": "When predictors are highly correlated with each other, the problem is called:",
+  "key": "b",
+  "answer": "Multicollinearity"
+ },
+ {
+  "subject": "PGDBA201",
+  "semester": 2,
+  "n": 7,
+  "text": "A dummy variable is used to include:",
+  "key": "c",
+  "answer": "A categorical predictor such as region"
+ },
+ {
+  "subject": "PGDBA201",
+  "semester": 2,
+  "n": 8,
+  "text": "To check a model on data it has not seen, analysts use:",
+  "key": "d",
+  "answer": "A hold-out (test) data set"
+ },
+ {
+  "subject": "PGDBA201",
+  "semester": 2,
+  "n": 9,
+  "text": "A pattern that repeats every year (e.g. Diwali sales) is called:",
+  "key": "a",
+  "answer": "Seasonality"
+ },
+ {
+  "subject": "PGDBA201",
+  "semester": 2,
+  "n": 10,
+  "text": "A 3-month moving average smooths data by:",
+  "key": "b",
+  "answer": "Averaging each value with its neighbouring months"
+ },
+ {
+  "subject": "PGDBA201",
+  "semester": 2,
+  "n": 11,
+  "text": "MAPE measures:",
+  "key": "c",
+  "answer": "The average percentage error of forecasts"
+ },
+ {
+  "subject": "PGDBA201",
+  "semester": 2,
+  "n": 12,
+  "text": "The long-run upward or downward movement in a time series is the:",
+  "key": "d",
+  "answer": "Trend"
+ },
+ {
+  "subject": "PGDBA202",
+  "semester": 2,
+  "n": 1,
+  "text": "To compare sales across 5 regions at one point in time, use:",
+  "key": "a",
+  "answer": "A bar chart"
+ },
+ {
+  "subject": "PGDBA202",
+  "semester": 2,
+  "n": 2,
+  "text": "A scatter plot is used to show:",
+  "key": "b",
+  "answer": "The relationship between two numeric variables"
+ },
+ {
+  "subject": "PGDBA202",
+  "semester": 2,
+  "n": 3,
+  "text": "A truncated y-axis on a bar chart can:",
+  "key": "c",
+  "answer": "Exaggerate small differences"
+ },
+ {
+  "subject": "PGDBA202",
+  "semester": 2,
+  "n": 4,
+  "text": "Which chart shows the distribution of a single numeric variable?",
+  "key": "d",
+  "answer": "Histogram"
+ },
+ {
+  "subject": "PGDBA202",
+  "semester": 2,
+  "n": 5,
+  "text": "The most important metric on a dashboard should be placed:",
+  "key": "a",
+  "answer": "Top-left, where the eye starts"
+ },
+ {
+  "subject": "PGDBA202",
+  "semester": 2,
+  "n": 6,
+  "text": "Using too many colours on a dashboard:",
+  "key": "b",
+  "answer": "Distracts and hides the key message"
+ },
+ {
+  "subject": "PGDBA202",
+  "semester": 2,
+  "n": 7,
+  "text": "Filters on a dashboard let users:",
+  "key": "c",
+  "answer": "Focus on a region, period or segment"
+ },
+ {
+  "subject": "PGDBA202",
+  "semester": 2,
+  "n": 8,
+  "text": "An accessible chart should:",
+  "key": "d",
+  "answer": "Not rely on colour alone and include labels or a data table"
+ },
+ {
+  "subject": "PGDBA202",
+  "semester": 2,
+  "n": 9,
+  "text": "A good data story starts with:",
+  "key": "a",
+  "answer": "The key message or recommendation"
+ },
+ {
+  "subject": "PGDBA202",
+  "semester": 2,
+  "n": 10,
+  "text": "When presenting to senior managers you should:",
+  "key": "b",
+  "answer": "Lead with the decision needed and its impact"
+ },
+ {
+  "subject": "PGDBA202",
+  "semester": 2,
+  "n": 11,
+  "text": "Annotations on a chart are used to:",
+  "key": "c",
+  "answer": "Point out what the reader should notice"
+ },
+ {
+  "subject": "PGDBA202",
+  "semester": 2,
+  "n": 12,
+  "text": "The \"so what?\" test checks whether:",
+  "key": "d",
+  "answer": "Each insight leads to an action or decision"
+ }
+]

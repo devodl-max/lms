@@ -1,0 +1,991 @@
+{
+  "sections": {
+    "A1": "User management",
+    "A2": "Course content",
+    "A3": "Personalised learning",
+    "B": "Collaboration",
+    "C": "Assignments & quizzes",
+    "D": "Accessibility & mobile",
+    "E": "Security & privacy",
+    "F": "UI/UX",
+    "G": "Storage & reliability",
+    "H": "Synchronous learning",
+    "I": "Asynchronous learning",
+    "J": "Engagement",
+    "K": "Peer group",
+    "L": "Communities & research",
+    "M": "Mentorship",
+    "N": "Dashboards",
+    "O1": "Proctoring",
+    "O2": "Exam management",
+    "P": "Plagiarism",
+    "Q": "Payments",
+    "R": "Scalability",
+    "S": "Four quadrants",
+    "T": "Certification",
+    "U": "Faculty training & motivation",
+    "V": "Organisational setup",
+    "W": "Quality assurance"
+  },
+  "items": [
+    {
+      "section": "A1",
+      "item": "Role-based authentication (Admin/Faculty/Mentor/Student/Evaluator/Proctor)",
+      "status": "Built",
+      "where": "/login · RLS policies (supabase/migrations/0003_rls.sql) · /admin/users",
+      "evidence": "tests/e2e/stage-14-roles.spec.ts · tests/e2e/stage-17-security.spec.ts",
+      "v2": "Least-privilege staff writes; need-to-know profiles (Stages 14, 17)"
+    },
+    {
+      "section": "A1",
+      "item": "Email + mobile verification",
+      "status": "Built",
+      "where": "SSU admissions portal (OTP at application) · email ownership re-proved by the LMS forgot-password link (/forgot-password) · admission module archived in the LMS (NEXT_PUBLIC_ADMISSIONS_ENABLED)",
+      "mustComply": false,
+      "evidence": "tests/e2e/auth-password.spec.ts",
+      "v2": "OTP throttle + lockout after 5 wrong codes (Stage 1)",
+      "v3": "v3 (Nov 2026): admissions run on the separate SSU admissions portal; accounts arrive via POST /api/v1/students/import or admin CSV import."
+    },
+    {
+      "section": "A1",
+      "item": "Aadhaar integration",
+      "status": "Integrated-stub",
+      "where": "Aadhaar verified via DigiLocker on the admissions portal; aadhaar_verified flag pushed with the learner and shown at the proctored pre-exam identity check (/exam/[examId]/checks); identity adapter (DigiLocker) retained",
+      "mustComply": true,
+      "evidence": "tests/e2e/journey-pgdba.spec.ts",
+      "v3": "v3 (Nov 2026): admissions run on the separate SSU admissions portal; accounts arrive via POST /api/v1/students/import or admin CSV import."
+    },
+    {
+      "section": "A1",
+      "item": "CAPTCHA on login & registration",
+      "status": "Built",
+      "where": "/login (Student and Staff tabs) · /forgot-password (Turnstile/hCaptcha or mock)",
+      "mustComply": true,
+      "evidence": "tests/e2e/public.spec.ts · tests/e2e/auth-password.spec.ts",
+      "v3": "Students sign in with login ID (email) + password; forgot / reset / change password added."
+    },
+    {
+      "section": "A1",
+      "item": "User profiling (academic, demographic, enrolment)",
+      "status": "Built",
+      "where": "/me/profile · /admin/students/[enrolmentId]",
+      "evidence": "tests/e2e/stage-15-communications.spec.ts",
+      "v2": "Privileged profile fields locked; DOB/category locked after enrolment (Stage 15)"
+    },
+    {
+      "section": "A1",
+      "item": "Personalised dashboard",
+      "status": "Built",
+      "where": "/student · /faculty · /mentor · /admin",
+      "evidence": "tests/e2e/stage-05-dashboard.spec.ts",
+      "v2": "Today panel: semester week, next class, due next (Stage 5)"
+    },
+    {
+      "section": "A1",
+      "item": "Student lifecycle Admission → Learning → Assessment → Certification → Alumni",
+      "status": "Built",
+      "where": "Enrolment (portal feed) → learning → proctored exam → results → promotion (next semester opens) → degree issued → approved → download · status_transitions timeline",
+      "evidence": "tests/e2e/journey-pgdba.spec.ts",
+      "v3": "Degree certificates now need maker-checker approval before release; learner emailed on approval."
+    },
+    {
+      "section": "A1",
+      "item": "SSO (Google / Entra ID)",
+      "status": "Built",
+      "where": "/login Student tab (Google, domain-restricted) · Entra link in /admin/users",
+      "note": "Providers must be enabled in the Supabase dashboard"
+    },
+    {
+      "section": "A1",
+      "item": "Activity logs (login, content access, assessments)",
+      "status": "Built",
+      "where": "activity_logs · /admin/audit",
+      "evidence": "tests/e2e/stage-08-assessment.spec.ts"
+    },
+    {
+      "section": "A1",
+      "item": "IP tracking",
+      "status": "Built",
+      "where": "/admin/audit (IP panel) · /me/security"
+    },
+    {
+      "section": "A1",
+      "item": "API integration with ERP, exam system, proctoring, payment gateway, Turnitin",
+      "status": "Built",
+      "where": "/api/v1/* · /api/webhooks/* · docs/API.md · docs/openapi.yaml"
+    },
+    {
+      "section": "A2",
+      "item": "Upload PDF, DOC/PPT, MP3/MP4, SCORM/xAPI",
+      "status": "Built",
+      "where": "/faculty/subjects/[subjectId] content manager",
+      "evidence": "tests/e2e/stage-06-learning.spec.ts"
+    },
+    {
+      "section": "A2",
+      "item": "Cloud video hosting (primary named)",
+      "status": "Integrated-stub",
+      "where": "Video adapter: Bunny Stream (primary) · docs/policies/server-location-statement"
+    },
+    {
+      "section": "A2",
+      "item": "Backup / alternate video host",
+      "status": "Built",
+      "where": "content_items.backup_url · automatic player fallback on /student/subjects/.../chapters/[chapterId]",
+      "mustComply": true
+    },
+    {
+      "section": "A2",
+      "item": "Chapter-wise and unit-wise structuring",
+      "status": "Built",
+      "where": "Subjects → Modules → Chapters (/faculty/subjects/[subjectId])",
+      "mustComply": true,
+      "evidence": "tests/e2e/stage-06-learning.spec.ts"
+    },
+    {
+      "section": "A2",
+      "item": "Naming convention Unit + Topic + Sequence",
+      "status": "Built",
+      "where": "validContentName (U1-Topic-01) enforced in content manager",
+      "mustComply": true
+    },
+    {
+      "section": "A2",
+      "item": "Meaningful video index",
+      "status": "Built",
+      "where": "content_items.video_index · clickable timestamps on chapter page"
+    },
+    {
+      "section": "A2",
+      "item": "Content version control",
+      "status": "Built",
+      "where": "content_versions · rollback in content manager"
+    },
+    {
+      "section": "A2",
+      "item": "24×7 availability",
+      "status": "Policy-doc",
+      "where": "/policies/uptime-sla · /status"
+    },
+    {
+      "section": "A2",
+      "item": "Download permissions on/off",
+      "status": "Built",
+      "where": "content_items.is_downloadable · platform default in /admin/settings",
+      "evidence": "tests/e2e/stage-12-admin-config.spec.ts",
+      "v2": "Platform default for new content now applies (Stage 12)"
+    },
+    {
+      "section": "A3",
+      "item": "Learning paths",
+      "status": "Built",
+      "where": "/student/subjects/[subjectId] personalised path panel",
+      "evidence": "tests/e2e/stage-06-learning.spec.ts",
+      "v2": "Continue follows module → chapter order (Stage 6)"
+    },
+    {
+      "section": "A3",
+      "item": "Prerequisite before next unit",
+      "status": "Built",
+      "where": "chapter_unlocked() · locked chapters on student pages",
+      "evidence": "tests/e2e/stage-06-learning.spec.ts",
+      "v2": "Locks enforced in the database, incl. quizzes and progress (Stage 6)"
+    },
+    {
+      "section": "A3",
+      "item": "Adaptive release",
+      "status": "Built",
+      "where": "chapters.unlock_rule · faculty per-student override (chapter_unlocks)",
+      "evidence": "tests/e2e/stage-06-learning.spec.ts"
+    },
+    {
+      "section": "A3",
+      "item": "Skill-gap analysis",
+      "status": "Built",
+      "where": "Revision recommendations from failed-question tags (/student/subjects/[subjectId])"
+    },
+    {
+      "section": "A3",
+      "item": "Fast / slow learner identification",
+      "status": "Built",
+      "where": "learner_velocity() · /faculty/analytics",
+      "mustComply": true,
+      "evidence": "tests/e2e/stage-13-faculty.spec.ts",
+      "v2": "Learner-facing pace wording; risk model fixed (Stages 6, 13)"
+    },
+    {
+      "section": "A3",
+      "item": "Faculty analytics dashboard",
+      "status": "Built",
+      "where": "/faculty/analytics",
+      "mustComply": true,
+      "evidence": "tests/e2e/stage-13-faculty.spec.ts · tests/e2e/stage-18-charts.spec.ts"
+    },
+    {
+      "section": "B",
+      "item": "Course-wise discussion forums",
+      "status": "Built",
+      "where": "/student/forums · /faculty/forums"
+    },
+    {
+      "section": "B",
+      "item": "Live chat (student–student, student–faculty)",
+      "status": "Built",
+      "where": "/student/groups/[groupId] chat · /student/mentor DM"
+    },
+    {
+      "section": "B",
+      "item": "Faculty chat embedded on video pages",
+      "status": "Built",
+      "where": "Chat panel beside the video on the chapter page"
+    },
+    {
+      "section": "B",
+      "item": "Group creation (batch / tutorial / mentor)",
+      "status": "Built",
+      "where": "/admin/batches/[batchId] groups · auto batch group on enrolment"
+    },
+    {
+      "section": "B",
+      "item": "Peer-to-peer tools",
+      "status": "Built",
+      "where": "Groups, wiki, peer review"
+    },
+    {
+      "section": "B",
+      "item": "Announcements via SMS / Email / Dashboard",
+      "status": "Built",
+      "where": "/admin/announcements · /faculty/announcements · /student/announcements",
+      "evidence": "tests/e2e/stage-07-timetable.spec.ts · tests/e2e/stage-15-communications.spec.ts",
+      "v2": "Class change notices; learner email/SMS preferences (Stages 7, 15)"
+    },
+    {
+      "section": "B",
+      "item": "Academic calendar notifications",
+      "status": "Built",
+      "where": "academic_calendar.notify_before_days · jobs-reminders · /student/calendar"
+    },
+    {
+      "section": "B",
+      "item": "Help page (navigation, learning flow, assessment rules)",
+      "status": "Built",
+      "where": "/help",
+      "mustComply": true,
+      "evidence": "tests/e2e/public.spec.ts · tests/e2e/stage-16-access.spec.ts"
+    },
+    {
+      "section": "C",
+      "item": "Online assignment creation",
+      "status": "Built",
+      "where": "/faculty/assignments/new",
+      "evidence": "tests/e2e/stage-08-assessment.spec.ts"
+    },
+    {
+      "section": "C",
+      "item": "Submission portal",
+      "status": "Built",
+      "where": "/student/assignments/[assignmentId]",
+      "evidence": "tests/e2e/stage-08-assessment.spec.ts",
+      "v2": "Deadline, attempt limit and grading state enforced in the database (Stage 8)"
+    },
+    {
+      "section": "C",
+      "item": "Rubric-based grading",
+      "status": "Built",
+      "where": "/faculty/assignments/[assignmentId]/submissions",
+      "evidence": "tests/e2e/stage-08-assessment.spec.ts"
+    },
+    {
+      "section": "C",
+      "item": "Automatic and manual evaluation",
+      "status": "Built",
+      "where": "grade_quiz_attempt · auto_grade_exam_attempt · /evaluator/scripts",
+      "evidence": "tests/e2e/stage-08-assessment.spec.ts · tests/e2e/stage-10-results.spec.ts"
+    },
+    {
+      "section": "C",
+      "item": "MCQ, True/False, Match, Short, Long",
+      "status": "Built",
+      "where": "/faculty/questions · quiz runner · exam room",
+      "evidence": "tests/e2e/stage-08-assessment.spec.ts",
+      "v2": "One question format; MCQ/True-False grading fixed (Stage 8)"
+    },
+    {
+      "section": "C",
+      "item": "Drawing / scratchpad in exams",
+      "status": "Built",
+      "where": "/exam/[examId]/room scratchpad canvas (saved with attempt)",
+      "mustComply": true,
+      "evidence": "tests/e2e/stage-09-exam.spec.ts"
+    },
+    {
+      "section": "C",
+      "item": "Deadlines & reminders",
+      "status": "Built",
+      "where": "assignments.due_at · jobs-reminders"
+    },
+    {
+      "section": "C",
+      "item": "Resubmission rules",
+      "status": "Built",
+      "where": "assignments.resubmission_rule (attempts, late days, penalty)",
+      "evidence": "tests/e2e/stage-08-assessment.spec.ts"
+    },
+    {
+      "section": "D",
+      "item": "Responsive design",
+      "status": "Built",
+      "where": "Mobile-first Tailwind layout, mobile drawer navigation",
+      "evidence": "tests/e2e/stage-05-dashboard.spec.ts · tests/e2e/public.spec.ts"
+    },
+    {
+      "section": "D",
+      "item": "Android",
+      "status": "Built",
+      "where": "Installable PWA (manifest + service worker)"
+    },
+    {
+      "section": "D",
+      "item": "iOS",
+      "status": "Built",
+      "where": "Installable PWA (apple-touch icon, standalone)"
+    },
+    {
+      "section": "D",
+      "item": "Desktop / laptop",
+      "status": "Built",
+      "where": "Desktop sidebar layout"
+    },
+    {
+      "section": "D",
+      "item": "Chrome / Firefox / Edge",
+      "status": "Built",
+      "where": "Standard web platform; Playwright e2e on Chromium + Pixel profile"
+    },
+    {
+      "section": "D",
+      "item": "Low-bandwidth optimisation",
+      "status": "Built",
+      "where": "Sidebar low-bandwidth toggle (audio-only video, imagery off)",
+      "evidence": "tests/e2e/stage-05-dashboard.spec.ts"
+    },
+    {
+      "section": "E",
+      "item": "HTTPS / SSL",
+      "status": "Built",
+      "where": "HSTS header (next.config.ts) · Vercel TLS",
+      "evidence": "tests/e2e/stage-17-security.spec.ts",
+      "v2": "HSTS + Content-Security-Policy (Stage 17)"
+    },
+    {
+      "section": "E",
+      "item": "Secure server location defined",
+      "status": "Policy-doc",
+      "where": "/server-location · /policies/server-location-statement · /admin/settings"
+    },
+    {
+      "section": "E",
+      "item": "Privacy policy published",
+      "status": "Policy-doc",
+      "where": "/privacy"
+    },
+    {
+      "section": "E",
+      "item": "Student consent mechanism",
+      "status": "Built",
+      "where": "Consent captured on the admissions portal · proctoring consent at /exam/[examId]/checks (versioned) · /policies/student-consent-text",
+      "evidence": "tests/e2e/stage-09-exam.spec.ts",
+      "v3": "v3 (Nov 2026): admissions run on the separate SSU admissions portal; accounts arrive via POST /api/v1/students/import or admin CSV import."
+    },
+    {
+      "section": "E",
+      "item": "Proctored exam data retention ≥ 5 years",
+      "status": "Built",
+      "where": "proctoring_sessions.retention_until · /admin/compliance/retention",
+      "mustComply": true
+    },
+    {
+      "section": "E",
+      "item": "Role-wise access control",
+      "status": "Built",
+      "where": "RLS on every table · requireRole guards",
+      "evidence": "tests/e2e/stage-17-security.spec.ts",
+      "v2": "API probe: no leaks across 5 roles + 4 storage buckets (Stage 17)"
+    },
+    {
+      "section": "E",
+      "item": "Audit trails & logs",
+      "status": "Built",
+      "where": "/admin/audit",
+      "evidence": "tests/e2e/stage-14-roles.spec.ts"
+    },
+    {
+      "section": "F",
+      "item": "Simple navigation",
+      "status": "Built",
+      "where": "Role sidebars, breadcrumbs",
+      "evidence": "tests/e2e/stage-16-access.spec.ts",
+      "v2": "Skip link; WCAG 2.1 AA (axe) light and dark (Stage 16)"
+    },
+    {
+      "section": "F",
+      "item": "Attractive interface",
+      "status": "Built",
+      "where": "SSU theme with campus imagery"
+    },
+    {
+      "section": "F",
+      "item": "Clear icons & labels",
+      "status": "Built",
+      "where": "lucide icons on every nav item and tile",
+      "evidence": "tests/e2e/stage-16-access.spec.ts"
+    },
+    {
+      "section": "F",
+      "item": "Text + visuals balanced",
+      "status": "Built",
+      "where": "Tile/stat-card dashboards"
+    },
+    {
+      "section": "F",
+      "item": "Reduced word-heavy content",
+      "status": "Built",
+      "where": "Visual dashboards, status pills"
+    },
+    {
+      "section": "F",
+      "item": "Diagrams / infographics / flowcharts",
+      "status": "Built",
+      "where": "/help study-flow infographic · landing journey strip",
+      "evidence": "tests/e2e/stage-18-charts.spec.ts",
+      "v2": "Charts with text summaries and data tables (Stage 18)"
+    },
+    {
+      "section": "F",
+      "item": "Site map / study flow",
+      "status": "Built",
+      "where": "/sitemap · /help",
+      "mustComply": true,
+      "evidence": "tests/e2e/public.spec.ts"
+    },
+    {
+      "section": "G",
+      "item": "Content production workflow",
+      "status": "Policy-doc",
+      "where": "/policies/content-development-sop"
+    },
+    {
+      "section": "G",
+      "item": "Cloud provider named",
+      "status": "Policy-doc",
+      "where": "/policies/server-location-statement (Supabase on AWS ap-south-1, Vercel)"
+    },
+    {
+      "section": "G",
+      "item": "Streaming service identified",
+      "status": "Policy-doc",
+      "where": "Bunny Stream primary, YouTube backup (server-location statement)"
+    },
+    {
+      "section": "G",
+      "item": "Backup mechanism",
+      "status": "Policy-doc",
+      "where": "/policies/backup-and-disaster-recovery-plan (PITR)"
+    },
+    {
+      "section": "G",
+      "item": "High uptime assurance",
+      "status": "Policy-doc",
+      "where": "/policies/uptime-sla · /status · /api/health"
+    },
+    {
+      "section": "G",
+      "item": "Load testing conducted",
+      "status": "Policy-doc",
+      "where": "load/student-journey.js · /policies/load-and-stress-test-report",
+      "note": "Report template: paste results from a real `pnpm load` run"
+    },
+    {
+      "section": "H",
+      "item": "Live video conferencing",
+      "status": "Integrated-stub",
+      "where": "Microsoft Teams via Graph (meetings adapter) · /student/classes",
+      "evidence": "tests/e2e/stage-07-timetable.spec.ts"
+    },
+    {
+      "section": "H",
+      "item": "Live audio sessions",
+      "status": "Built",
+      "where": "sessions.audio_only · audio-only badge"
+    },
+    {
+      "section": "H",
+      "item": "Live chat during sessions",
+      "status": "Built",
+      "where": "session_chat"
+    },
+    {
+      "section": "H",
+      "item": "Attendance tracking",
+      "status": "Built",
+      "where": "jobs-sync-attendance · /faculty/sessions/[sessionId]/attendance",
+      "evidence": "tests/e2e/stage-07-timetable.spec.ts"
+    },
+    {
+      "section": "I",
+      "item": "Discussion forums",
+      "status": "Built",
+      "where": "/student/forums"
+    },
+    {
+      "section": "I",
+      "item": "Blogs / reflective journals",
+      "status": "Built",
+      "where": "/student/journal"
+    },
+    {
+      "section": "I",
+      "item": "Wikis / collaborative documents",
+      "status": "Built",
+      "where": "/student/groups/[groupId] wiki with revision history"
+    },
+    {
+      "section": "J",
+      "item": "Interactive videos",
+      "status": "Built",
+      "where": "In-video quiz checkpoints on the chapter player",
+      "mustComply": true
+    },
+    {
+      "section": "J",
+      "item": "Embedded quizzes in videos",
+      "status": "Built",
+      "where": "quizzes.is_embedded_in_video + video_timestamp",
+      "evidence": "tests/e2e/stage-08-assessment.spec.ts",
+      "v2": "In-video checkpoints can no longer answer chapter quizzes (Stage 8)"
+    },
+    {
+      "section": "J",
+      "item": "Like / dislike / comment",
+      "status": "Built",
+      "where": "content_feedback widget on each content item"
+    },
+    {
+      "section": "J",
+      "item": "Content quality feedback tool",
+      "status": "Built",
+      "where": "Star rating + /student/feedback"
+    },
+    {
+      "section": "J",
+      "item": "Group projects",
+      "status": "Built",
+      "where": "Project groups + group assignments"
+    },
+    {
+      "section": "J",
+      "item": "Breakout rooms",
+      "status": "Integrated-stub",
+      "where": "In-portal project groups; Teams breakouts via meetings adapter createBreakoutRooms"
+    },
+    {
+      "section": "K",
+      "item": "Social media share (optional, off by default)",
+      "status": "Built",
+      "where": "/admin/settings social_share toggle (default off)",
+      "evidence": "tests/e2e/stage-12-admin-config.spec.ts",
+      "v2": "Setting now gates 'Add to LinkedIn' on certificates (Stage 12)"
+    },
+    {
+      "section": "K",
+      "item": "Group activity tools",
+      "status": "Built",
+      "where": "Groups: chat, wiki, files"
+    },
+    {
+      "section": "K",
+      "item": "Peer-review assignments",
+      "status": "Built",
+      "where": "assignments.peer_review · /student/assignments/[assignmentId]",
+      "evidence": "tests/e2e/stage-08-assessment.spec.ts"
+    },
+    {
+      "section": "L",
+      "item": "Internal learning communities (cross-program)",
+      "status": "Built",
+      "where": "Community groups (/student/groups)"
+    },
+    {
+      "section": "L",
+      "item": "External expert interaction (guest sessions / webinars)",
+      "status": "Built",
+      "where": "Guest sessions in /faculty/sessions"
+    },
+    {
+      "section": "L",
+      "item": "Collaboration methodology",
+      "status": "Policy-doc",
+      "where": "/policies/collaboration-methodology"
+    },
+    {
+      "section": "M",
+      "item": "Mentor assignment module",
+      "status": "Built",
+      "where": "assign_mentor() · /admin/mentors",
+      "evidence": "tests/e2e/stage-04-enrolment.spec.ts"
+    },
+    {
+      "section": "M",
+      "item": "1 mentor per 250 learners enforced",
+      "status": "Built",
+      "where": "platform_settings.mentor_cap · load warning in /admin/mentors"
+    },
+    {
+      "section": "M",
+      "item": "Mentor dashboard",
+      "status": "Built",
+      "where": "/mentor"
+    },
+    {
+      "section": "M",
+      "item": "Mentor–student interaction logs",
+      "status": "Built",
+      "where": "/mentor/interactions",
+      "evidence": "tests/e2e/stage-14-roles.spec.ts",
+      "v2": "Mentor log is mentor-write only; IST times (Stages 14, 17)"
+    },
+    {
+      "section": "N",
+      "item": "Student dashboard",
+      "status": "Built",
+      "where": "/student",
+      "evidence": "tests/e2e/stage-05-dashboard.spec.ts"
+    },
+    {
+      "section": "N",
+      "item": "Faculty dashboard",
+      "status": "Built",
+      "where": "/faculty",
+      "evidence": "tests/e2e/stage-13-faculty.spec.ts"
+    },
+    {
+      "section": "N",
+      "item": "Mentor dashboard",
+      "status": "Built",
+      "where": "/mentor"
+    },
+    {
+      "section": "N",
+      "item": "Admin dashboard",
+      "status": "Built",
+      "where": "/admin",
+      "evidence": "tests/e2e/stage-18-charts.spec.ts",
+      "v2": "Admissions funnel; at-risk over all learners (Stage 18)"
+    },
+    {
+      "section": "N",
+      "item": "Analytics: engagement, performance, progress, dropout risk",
+      "status": "Built",
+      "where": "/faculty/analytics · /admin/reports · dropout_risk()",
+      "mustComply": true,
+      "evidence": "tests/e2e/stage-13-faculty.spec.ts · tests/e2e/stage-18-charts.spec.ts",
+      "v2": "dropout_risk() fixed — it never ran before v2 (Stage 13)"
+    },
+    {
+      "section": "O1",
+      "item": "Online proctoring",
+      "status": "Integrated-stub",
+      "where": "Proctoring adapter (Mettl real, mock default) · /proctor",
+      "evidence": "tests/e2e/stage-09-exam.spec.ts · tests/e2e/stage-14-roles.spec.ts",
+      "v2": "Atomic flags; terminated attempts withheld (Stages 9, 14)"
+    },
+    {
+      "section": "O1",
+      "item": "Eye-tracking",
+      "status": "Integrated-stub",
+      "where": "gaze_away flags from proctoring adapter · /proctor/attempts/[attemptId]",
+      "mustComply": true
+    },
+    {
+      "section": "O1",
+      "item": "AI monitoring",
+      "status": "Integrated-stub",
+      "where": "Multiple-face / tab-switch / audio flags · /proctor live grid"
+    },
+    {
+      "section": "O1",
+      "item": "Biometric verification before exam",
+      "status": "Integrated-stub",
+      "where": "/exam/[examId]/checks face match",
+      "mustComply": true,
+      "evidence": "tests/e2e/stage-09-exam.spec.ts"
+    },
+    {
+      "section": "O1",
+      "item": "Aadhaar-based authentication",
+      "status": "Built",
+      "where": "aadhaar_verified flag shown in pre-exam identity check"
+    },
+    {
+      "section": "O1",
+      "item": "IP & device tracking",
+      "status": "Built",
+      "where": "exam_attempts.ip / device_info · activity_logs",
+      "evidence": "tests/e2e/stage-09-exam.spec.ts"
+    },
+    {
+      "section": "O2",
+      "item": "Question bank",
+      "status": "Built",
+      "where": "/faculty/questions"
+    },
+    {
+      "section": "O2",
+      "item": "Randomised papers",
+      "status": "Built",
+      "where": "/faculty/papers (rules, sets, lock)",
+      "evidence": "tests/e2e/stage-09-exam.spec.ts"
+    },
+    {
+      "section": "O2",
+      "item": "Exam scheduling",
+      "status": "Built",
+      "where": "/admin/exams",
+      "evidence": "tests/e2e/stage-07-timetable.spec.ts · tests/e2e/stage-09-exam.spec.ts",
+      "v2": "Exam times entered in IST (Stage 14)"
+    },
+    {
+      "section": "O2",
+      "item": "Online registration",
+      "status": "Built",
+      "where": "/student/exams (hall ticket PDF)",
+      "evidence": "tests/e2e/stage-09-exam.spec.ts",
+      "v2": "Hall-ticket numbers unique under concurrency (Stage 9)"
+    },
+    {
+      "section": "O2",
+      "item": "Auto grading",
+      "status": "Built",
+      "where": "auto_grade_exam_attempt()",
+      "evidence": "tests/e2e/stage-08-assessment.spec.ts · tests/e2e/stage-09-exam.spec.ts"
+    },
+    {
+      "section": "O2",
+      "item": "Manual valuation",
+      "status": "Built",
+      "where": "/evaluator/scripts (anonymised) · moderation in /faculty/evaluation",
+      "evidence": "tests/e2e/stage-10-results.spec.ts",
+      "v2": "Blind marking enforced in the API (Stage 17)"
+    },
+    {
+      "section": "O2",
+      "item": "Grade generation with continuous evaluation",
+      "status": "Built",
+      "where": "compute_internal_marks + process_results · /admin/results",
+      "evidence": "tests/e2e/stage-10-results.spec.ts",
+      "v2": "Internal marks fair; credit-weighted CGPA; publish waits for marking (Stages 8, 10)"
+    },
+    {
+      "section": "P",
+      "item": "Turnitin embedded",
+      "status": "Integrated-stub",
+      "where": "Turnitin adapter on assignment submit",
+      "mustComply": true
+    },
+    {
+      "section": "P",
+      "item": "Similarity report auto-generated",
+      "status": "Integrated-stub",
+      "where": "submissions.similarity_score / report_url",
+      "evidence": "tests/e2e/stage-08-assessment.spec.ts"
+    },
+    {
+      "section": "P",
+      "item": "Faculty access to reports",
+      "status": "Built",
+      "where": "/faculty/assignments/[assignmentId]/submissions · /faculty/evaluation",
+      "evidence": "tests/e2e/stage-08-assessment.spec.ts"
+    },
+    {
+      "section": "Q",
+      "item": "Online fee payment",
+      "status": "Integrated-stub",
+      "where": "Razorpay adapter · /student/fees (admission fee collected on the admissions portal)",
+      "evidence": "tests/e2e/stage-03-fees.spec.ts",
+      "v3": "v3 (Nov 2026): admissions run on the separate SSU admissions portal; accounts arrive via POST /api/v1/students/import or admin CSV import."
+    },
+    {
+      "section": "Q",
+      "item": "Receipt generation",
+      "status": "Built",
+      "where": "/api/receipts/[paymentId] (PDF)",
+      "evidence": "tests/e2e/stage-03-fees.spec.ts"
+    },
+    {
+      "section": "Q",
+      "item": "Refund workflow",
+      "status": "Built",
+      "where": "/student/fees request → /admin/fees/refunds approve/process",
+      "evidence": "tests/e2e/stage-03-fees.spec.ts"
+    },
+    {
+      "section": "R",
+      "item": "Scalability defined",
+      "status": "Policy-doc",
+      "where": "/policies/scalability-and-concurrent-user-statement"
+    },
+    {
+      "section": "R",
+      "item": "Max concurrent users specified",
+      "status": "Policy-doc",
+      "where": "platform_settings.concurrent_users · scalability statement"
+    },
+    {
+      "section": "R",
+      "item": "Stress testing done",
+      "status": "Policy-doc",
+      "where": "load/student-journey.js · /policies/load-and-stress-test-report",
+      "evidence": "tests/e2e/stage-09-exam.spec.ts",
+      "v2": "Concurrency stress on exam writes (Stage 9); load test (Stage 20)"
+    },
+    {
+      "section": "R",
+      "item": "Cost-optimisation strategy",
+      "status": "Policy-doc",
+      "where": "/policies/cost-optimisation-strategy"
+    },
+    {
+      "section": "S",
+      "item": "Video lectures",
+      "status": "Built",
+      "where": "Video quadrant on /student/subjects/[subjectId]",
+      "evidence": "tests/e2e/stage-06-learning.spec.ts"
+    },
+    {
+      "section": "S",
+      "item": "Reading material",
+      "status": "Built",
+      "where": "Reading quadrant",
+      "evidence": "tests/e2e/stage-06-learning.spec.ts",
+      "v2": "Notes/PDFs count towards progress via Mark as done (Stage 6)"
+    },
+    {
+      "section": "S",
+      "item": "Self-assessment",
+      "status": "Built",
+      "where": "Self-assessment quadrant (quizzes, assignments)",
+      "evidence": "tests/e2e/stage-08-assessment.spec.ts"
+    },
+    {
+      "section": "S",
+      "item": "Discussion forum",
+      "status": "Built",
+      "where": "Discussion quadrant"
+    },
+    {
+      "section": "T",
+      "item": "Online certificate generation",
+      "status": "Built",
+      "where": "/admin/results/degrees: issue → approve (super admin / second admin) → /student/certificates download · @ssu/pdf · QR /verify",
+      "evidence": "tests/e2e/journey-pgdba.spec.ts · tests/e2e/stage-11-certificates.spec.ts",
+      "v3": "Approval step before release; pending certificates do not verify."
+    },
+    {
+      "section": "T",
+      "item": "Secure verification",
+      "status": "Built",
+      "where": "/verify/[token] · certificates.sha256",
+      "evidence": "tests/e2e/stage-11-certificates.spec.ts",
+      "v2": "Reissue / revoke with a public trail (Stage 11)"
+    },
+    {
+      "section": "T",
+      "item": "QR / digital authentication",
+      "status": "Built",
+      "where": "QR code on every certificate and marksheet",
+      "evidence": "tests/e2e/stage-11-certificates.spec.ts"
+    },
+    {
+      "section": "U",
+      "item": "Faculty training policy",
+      "status": "Policy-doc",
+      "where": "/policies/faculty-training-policy"
+    },
+    {
+      "section": "U",
+      "item": "MOOC design workshops",
+      "status": "Policy-doc",
+      "where": "/policies/mooc-design-workshop-records"
+    },
+    {
+      "section": "U",
+      "item": "Content development SOP",
+      "status": "Policy-doc",
+      "where": "/policies/content-development-sop"
+    },
+    {
+      "section": "U",
+      "item": "Faculty engagement monitoring",
+      "status": "Built",
+      "where": "/faculty/analytics (my activity) · /admin/reports faculty activity"
+    },
+    {
+      "section": "U",
+      "item": "Student motivation (badges, streaks, nudges)",
+      "status": "Built",
+      "where": "badges · streak on /student · dropout nudges",
+      "evidence": "tests/e2e/stage-05-dashboard.spec.ts"
+    },
+    {
+      "section": "V",
+      "item": "OL Cell / CDOE team",
+      "status": "Policy-doc",
+      "where": "/policies/ol-cell-organisation-chart"
+    },
+    {
+      "section": "V",
+      "item": "Technical support team (tickets + helpdesk)",
+      "status": "Built",
+      "where": "/student/support · /admin/support · /policies/technical-support-structure",
+      "evidence": "tests/e2e/stage-05-dashboard.spec.ts"
+    },
+    {
+      "section": "V",
+      "item": "Academic governance",
+      "status": "Policy-doc",
+      "where": "/policies/academic-governance"
+    },
+    {
+      "section": "V",
+      "item": "SOPs",
+      "status": "Policy-doc",
+      "where": "/policies/sops"
+    },
+    {
+      "section": "W",
+      "item": "Course quality framework",
+      "status": "Policy-doc",
+      "where": "/policies/course-quality-framework"
+    },
+    {
+      "section": "W",
+      "item": "Periodic review mechanism (workflow with checklist and dates)",
+      "status": "Built",
+      "where": "/admin/compliance/reviews · /policies/periodic-review-mechanism"
+    },
+    {
+      "section": "W",
+      "item": "Student feedback loop",
+      "status": "Built",
+      "where": "/student/feedback → /faculty/analytics feedback summary"
+    },
+    {
+      "section": "W",
+      "item": "Continuous improvement plan",
+      "status": "Policy-doc",
+      "where": "/policies/continuous-improvement-plan",
+      "v2": "docs/REVIEW_LOG.md — 21-stage review with verdicts"
+    }
+  ],
+  "reviewedAt": "2026-11-19"
+}

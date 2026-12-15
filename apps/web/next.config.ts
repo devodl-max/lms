@@ -1,0 +1,59 @@
+import type { NextConfig } from "next";
+import { config as loadEnv } from "dotenv";
+import path from "node:path";
+
+// Load the monorepo root .env so one file serves the app, scripts and seeds.
+loadEnv({ path: path.join(process.cwd(), "../../.env") });
+
+/**
+ * Content-Security-Policy: a backstop if an XSS ever slips past escaping/sanitising. Inline scripts stay allowed
+ * (Next.js boot + theme script); external scripts are limited to Razorpay checkout. Media/frames cover the video
+ * player (HLS test stream, YouTube backup) and Teams/Google sign-in redirects are navigations, not frames.
+ */
+const supabaseHost = (() => { try { return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").host; } catch { return "*.supabase.co"; } })();
+const CSP = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} https://checkout.razorpay.com`,
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: https://${supabaseHost} https://img.youtube.com https://i.pravatar.cc https://lh3.googleusercontent.com https://srisriuniversity.edu.in`,
+  `media-src 'self' blob: https://${supabaseHost} https://test-streams.mux.dev https://*.mux.com`,
+  `connect-src 'self' https://${supabaseHost} wss://${supabaseHost} https://test-streams.mux.dev https://*.mux.com https://api.razorpay.com https://lumberjack.razorpay.com`,
+  "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://api.razorpay.com https://checkout.razorpay.com",
+  "font-src 'self' data:",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self' https://accounts.google.com https://*.supabase.co",
+  "frame-ancestors 'self'",
+  // Only on HTTPS deployments: on plain-HTTP (local/demo) it would rewrite same-site redirects to https and break them.
+  ...((process.env.NEXT_PUBLIC_APP_URL ?? "").startsWith("https://") ? ["upgrade-insecure-requests"] : []),
+].join("; ");
+
+const nextConfig: NextConfig = {
+  transpilePackages: ["@ssu/adapters", "@ssu/pdf"],
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "**.supabase.co" },
+      { protocol: "https", hostname: "srisriuniversity.edu.in" },
+      { protocol: "https", hostname: "lh3.googleusercontent.com" },
+      { protocol: "https", hostname: "img.youtube.com" },
+    ],
+  },
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=()" },
+          { key: "Content-Security-Policy", value: CSP },
+        ],
+      },
+    ];
+  },
+};
+
+export default nextConfig;

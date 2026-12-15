@@ -1,0 +1,141 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* ---------- Sri Sri University brand tokens ----------
+   Palette derived from the iconic SSU building render: terracotta tiers (primary), warm sand facade
+   (secondary), dusk-sky blue (accent) and the lamp-lit amber of the terraces (highlight).
+   Token names keep the v1 names (maroon/gold) so every component picks up the new palette. */
+:root {
+  --ssu-maroon: #9a3b2e;        /* terracotta */
+  --ssu-maroon-dark: #6e2a20;
+  --ssu-maroon-light: #b8584a;
+  --ssu-gold: #d99a3e;           /* lamp-lit amber highlight */
+  --ssu-gold-light: #f7dfb3;
+  --ssu-cream: #fbf6ee;
+  --ssu-sand: #eadbc4;           /* warm sand facade */
+  --ssu-dusk: #24456f;           /* dusk-sky accent */
+  --ssu-dusk-light: #3e6a9e;
+  --ssu-green: #1f5f4a;
+  --ssu-ink: #2a1a14;
+  --ssu-muted: #6b5a52; /* AA (≥ 4.5:1) on cream, sand and white — Stage 16 */
+
+  --background: var(--ssu-cream);
+  --foreground: var(--ssu-ink);
+  --card: #ffffff;
+  --card-foreground: var(--ssu-ink);
+  --primary: var(--ssu-maroon);
+  --primary-foreground: #ffffff;
+  --secondary: var(--ssu-sand);
+  --secondary-foreground: var(--ssu-maroon-dark);
+  --accent: var(--ssu-dusk);
+  --accent-foreground: #ffffff;
+  --muted: #f1ece4;
+  --muted-foreground: var(--ssu-muted);
+  --border: #e6dccb;
+  --ring: var(--ssu-dusk-light);
+  --destructive: #b42318;
+  --success: var(--ssu-green);
+  --radius: 0.875rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-maroon: var(--ssu-maroon);
+  --color-maroon-dark: var(--ssu-maroon-dark);
+  --color-maroon-light: var(--ssu-maroon-light);
+  --color-gold: var(--ssu-gold);
+  --color-gold-light: var(--ssu-gold-light);
+  --color-cream: var(--ssu-cream);
+  --color-sand: var(--ssu-sand);
+  --color-green: var(--ssu-green);
+  --color-ink: var(--ssu-ink);
+  --color-dusk: var(--ssu-dusk);
+  --color-dusk-light: var(--ssu-dusk-light);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 10px);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-playfair), Georgia, serif;
+}
+
+* { border-color: var(--border); }
+html { scroll-behavior: smooth; }
+body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, .font-display { font-family: var(--font-display); }
+
+/* low-bandwidth mode: drop decorative imagery */
+html[data-lowbw="1"] .lowbw-hide { display: none !important; }
+html[data-lowbw="1"] img.decorative { display: none !important; }
+
+/* reusable surfaces */
+.ssu-gradient { background: linear-gradient(135deg, #5a2219 0%, var(--ssu-maroon) 55%, #3a3d5f 100%); }
+.ssu-gold-line { background: linear-gradient(90deg, transparent, var(--ssu-gold), transparent); height: 2px; }
+.ssu-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: 0 1px 2px rgba(42,26,20,.04), 0 8px 24px -12px rgba(122,31,20,.15); }
+.ssu-hero-img { position: absolute; inset: 0; object-fit: cover; opacity: .28; }
+.ssu-pattern { background-image: radial-gradient(rgba(201,162,39,.18) 1px, transparent 1px); background-size: 18px 18px; }
+
+/* focus ring, keyboard nav */
+:focus-visible { outline: 2px solid var(--ssu-dusk-light); outline-offset: 2px; border-radius: 6px; }
+
+/* thin scrollbars */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #d9ccb6; border-radius: 8px; }
+
+/* print: certificates & receipts */
+@media print { .no-print { display: none !important; } body { background: white; } }
+
+/* Grid and flex children may shrink below their content width, so truncated text never pushes
+   a column past the viewport on phones (default min-width:auto causes horizontal overflow). */
+.grid > * { min-width: 0; }
+
+/* ---------------- Dark theme (opt-in: Light / Dark / System, stored per browser) ----------------
+   Same terracotta identity at night. Tokens are re-pointed; a few text utilities get lighter shades
+   so every pair stays at WCAG AA (checked with axe in tests/e2e/stage-16-access.spec.ts). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ssu-cream: #16100d;
+  --ssu-sand: #3a2b22;
+  --ssu-muted: #bfaea2;
+  --background: #16100d;
+  --foreground: #f3e9dc;
+  --card: #211915;
+  --card-foreground: #f3e9dc;
+  --primary: #b8584a;
+  --secondary: #3a2b22;
+  --secondary-foreground: #f7dfb3;
+  --muted: #2b221d;
+  --muted-foreground: #bfaea2;
+  --border: #3a2e27;
+  --ring: #8fb3e0;
+  --destructive: #c73a2c;
+}
+:root[data-theme="dark"] .text-primary { color: #e3927f; }
+:root[data-theme="dark"] .text-green { color: #4fb38f; }
+:root[data-theme="dark"] .text-destructive { color: #f0705f; }
+:root[data-theme="dark"] .text-dusk, :root[data-theme="dark"] .text-accent { color: #8fb3e0; }
+:root[data-theme="dark"] .text-maroon { color: #e3927f; }
+:root[data-theme="dark"] .text-ink { color: var(--foreground); }
+/* dark ink stays on solid gold and on white overlays sitting on photos */
+:root[data-theme="dark"] .bg-gold.text-ink, :root[data-theme="dark"] .bg-gold .text-ink { color: #2a1a14; }
+:root[data-theme="dark"] [class*="bg-white/9"] { color: #2a1a14; }
+:root[data-theme="dark"] [class*="bg-white/9"].text-maroon, :root[data-theme="dark"] [class*="bg-white/9"] .text-maroon { color: #9a3b2e; }
+:root[data-theme="dark"] .ssu-card { box-shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6); }
+:root[data-theme="dark"] .ssu-hero-img { opacity: .22; }
+:root[data-theme="dark"] ::-webkit-scrollbar-thumb { background: #4a3a31; }
+/* state/hover variants of text-primary (tabs, links) */
+:root[data-theme="dark"] [class*=":text-primary"][data-state="active"], :root[data-theme="dark"] [class*="hover:text-primary"]:hover { color: #e3927f; }
