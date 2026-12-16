@@ -12,6 +12,7 @@ type Ids = { student: string; subject: string; ch1: string; ch2: string; ch3: st
 let ids: Ids;
 let videoBefore: { watch_seconds: number; completed: boolean; last_position: number } | null = null;
 
+let setAside: string[] = [];
 test.beforeAll(async () => {
   ids = await withDb(async (q) => {
     const [st] = await q(`select id from profiles where email = $1`, [USERS.student]);
@@ -22,13 +23,16 @@ test.beforeAll(async () => {
     return { student: st.id, subject: subj.id, ch1: ch[0].id, ch2: ch[1].id, ch3: ch[2].id, reading2: await item(ch[1].id, "reading"), video2: await item(ch[1].id, "video"), pdf3: await item(ch[2].id, "pdf"), quiz2: quiz.id };
   });
   videoBefore = await withDb(async (q) => (await q(`select watch_seconds, completed, last_position from content_progress where student_id = $1 and content_item_id = $2`, [ids.student, ids.video2]))[0] as typeof videoBefore ?? null);
-  // Start from a known state: chapter 2's reading not done, its quiz not passed.
+  // Start from a known state: chapter 2's reading not done, its quiz not passed. A pass already in the demo
+  // data is set aside (passed = false) and restored in afterAll.
   await withDb((q) => q(`delete from content_progress where student_id = $1 and content_item_id = $2`, [ids.student, ids.reading2]));
+  setAside = await withDb(async (q) => (await q(`update quiz_attempts set passed = false where student_id = $1 and quiz_id = $2 and passed and coalesce(answers ->> 'tag', '') = '' returning id`, [ids.student, ids.quiz2])).map((r: { id: string }) => r.id));
 });
 
 test.afterAll(async () => {
   await withDb(async (q) => {
     await q(`delete from quiz_attempts where student_id = $1 and answers ->> 'tag' = $2`, [ids.student, tag]);
+    if (setAside.length) await q(`update quiz_attempts set passed = true where id = any($1)`, [setAside]);
     await q(`delete from content_progress where student_id = $1 and content_item_id = any($2)`, [ids.student, [ids.reading2, ids.pdf3]]);
     if (videoBefore) await q(`update content_progress set watch_seconds = $3, completed = $4, last_position = $5 where student_id = $1 and content_item_id = $2`, [ids.student, ids.video2, videoBefore.watch_seconds, videoBefore.completed, videoBefore.last_position]);
     else await q(`delete from content_progress where student_id = $1 and content_item_id = $2`, [ids.student, ids.video2]);

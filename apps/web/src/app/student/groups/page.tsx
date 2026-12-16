@@ -35,7 +35,7 @@ export default async function GroupsPage() {
 
   return (
     <div>
-      <PageHeader title="Groups & wiki" subtitle="Batch, tutorial, mentor and project groups with chat, a shared wiki and files. Join learning communities across programmes." icon={Users} image="/brand/ssu-iconic-building-wide.webp" />
+      <PageHeader title="Groups" subtitle="Batch, tutorial, mentor and project groups with chat, a shared wiki and files. Join learning communities across programmes." icon={Users} image="/brand/ssu-iconic-building-wide.webp" />
       {readOnly ? <ReadOnlyBanner status={enrolment?.status} /> : null}
       <Section title="My groups">
         {mine.length === 0 ? <EmptyState icon={Users} title="You are not in any group yet" description="Your batch group is created automatically at enrolment. Join a community below." /> : (

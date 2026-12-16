@@ -121,7 +121,7 @@ export default async function SettingsPage() {
                 <Field label="Concurrent users — design capacity" required><Input type="number" name="design" defaultValue={concurrent.design} min={1} required /></Field>
                 <Field label="Concurrent users — load-tested" required><Input type="number" name="tested" defaultValue={concurrent.tested} min={0} required /></Field>
                 <div />
-                <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="download_default" defaultChecked={get<boolean>("download_default", false) === true} className="h-4 w-4 accent-[var(--ssu-maroon)]" /> New content downloadable by default</label>
+                <p className="text-sm text-muted-foreground">Downloads: learning material is view-only in the portal; only video transcripts can be downloaded.</p>
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="social_share" defaultChecked={get<boolean>("social_share", false) === true} className="h-4 w-4 accent-[var(--ssu-maroon)]" /> Social-media share buttons (off by default)</label>
               </div>
             </ActionForm>

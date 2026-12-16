@@ -15,13 +15,14 @@ type Person = { id: string; full_name: string; photo_url: string | null; roles: 
  * Chat room backed by `chat_messages` with Supabase realtime + polling fallback.
  * Rooms: content:<id> (faculty chat beside video), group:<id>, dm:<a>:<b>.
  */
-export function ChatPanel({ room, me, title = "Chat", facultyIds = [], readOnly, className, placeholder = "Type a message…", height = "h-[420px]" }: { room: string; me: { id: string; name: string; photo?: string | null }; title?: string; facultyIds?: string[]; readOnly?: boolean; className?: string; placeholder?: string; height?: string }) {
+export function ChatPanel({ room, me, title = "Chat", facultyIds = [], readOnly, className, placeholder = "Type a message…", height = "h-[420px]", sendAction, emptyText = "No messages yet. Say hello!", note }: { room: string; me: { id: string; name: string; photo?: string | null }; title?: string; facultyIds?: string[]; readOnly?: boolean; className?: string; placeholder?: string; height?: string; /** Server-side send (validates, then notifies the other side). Without it the browser inserts directly. */ sendAction?: (body: string) => Promise<{ ok: true; message: Msg } | { ok: false; error: string }>; emptyText?: string; note?: string }) {
   const supabase = React.useMemo(() => createClient(), []);
   const [msgs, setMsgs] = React.useState<Msg[]>([]);
   const [people, setPeople] = React.useState<Record<string, Person>>({});
   const [text, setText] = React.useState("");
   const [sending, setSending] = React.useState(false);
   const [live, setLive] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
   const listRef = React.useRef<HTMLDivElement>(null);
   const peopleRef = React.useRef(people);
   peopleRef.current = people;
@@ -70,12 +71,21 @@ export function ChatPanel({ room, me, title = "Chat", facultyIds = [], readOnly,
     const body = text.trim();
     if (!body || sending) return;
     setSending(true);
+    setError(null);
     const optimistic: Msg = { id: `tmp-${Date.now()}`, room, sender_id: me.id, body, created_at: new Date().toISOString() };
     setMsgs((prev) => [...prev, optimistic]);
     setText("");
-    const { data, error } = await supabase.from("chat_messages").insert({ room, sender_id: me.id, body }).select("id, room, sender_id, body, created_at").single();
+    let data: Msg | null = null;
+    let failed = false;
+    if (sendAction) {
+      const r = await sendAction(body).catch(() => ({ ok: false as const, error: "Could not send" }));
+      if (r.ok) data = r.message; else { failed = true; setError(r.error); }
+    } else {
+      const res = await supabase.from("chat_messages").insert({ room, sender_id: me.id, body }).select("id, room, sender_id, body, created_at").single();
+      data = res.data; failed = !!res.error;
+    }
     setMsgs((prev) => prev.map((m) => (m.id === optimistic.id ? (data ?? m) : m)));
-    if (error) setMsgs((prev) => prev.filter((m) => m.id !== optimistic.id));
+    if (failed) { setMsgs((prev) => prev.filter((m) => m.id !== optimistic.id)); setText(body); }
     setSending(false);
   }
 
@@ -89,7 +99,8 @@ export function ChatPanel({ room, me, title = "Chat", facultyIds = [], readOnly,
         <span className={cn("ml-auto h-2 w-2 rounded-full", live ? "bg-green" : "bg-gold")} title={live ? "Live" : "Polling"} aria-label={live ? "Live" : "Polling"} />
       </div>
       <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto p-3">
-        {msgs.length === 0 ? <p className="py-8 text-center text-xs text-muted-foreground">No messages yet. Say hello!</p> : null}
+        {note ? <p className="rounded-lg bg-muted/60 px-2 py-1.5 text-[11px] text-muted-foreground">{note}</p> : null}
+        {msgs.length === 0 ? <p className="py-8 text-center text-xs text-muted-foreground">{emptyText}</p> : null}
         {msgs.map((m) => {
           const mine = m.sender_id === me.id;
           const p = people[m.sender_id];
@@ -112,10 +123,11 @@ export function ChatPanel({ room, me, title = "Chat", facultyIds = [], readOnly,
       {readOnly ? (
         <div className="border-t px-3 py-2 text-center text-xs text-muted-foreground">Chat is read-only for your account.</div>
       ) : (
+        <>{error ? <p role="alert" className="border-t px-3 pt-2 text-xs text-destructive">{error}</p> : null}
         <form onSubmit={send} className="flex items-center gap-2 border-t p-2">
           <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} aria-label="Message" maxLength={2000} />
           <Button type="submit" size="icon" aria-label="Send" loading={sending} disabled={!text.trim()}><Send /></Button>
-        </form>
+        </form></>
       )}
     </div>
   );

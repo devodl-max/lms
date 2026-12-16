@@ -34,7 +34,7 @@ export default async function ForumsPage({ searchParams }: PageProps<"/student/f
 
   return (
     <div>
-      <PageHeader title="Discussion forums" subtitle="Course-wise forums: ask, answer, learn together. Participation counts towards internal marks." icon={MessageSquare} image="/brand/ssu-iconic-building-wide.webp" />
+      <PageHeader title="Discussion Forum" subtitle="Course-wise forums: ask, answer, learn together. Participation counts towards internal marks." icon={MessageSquare} image="/brand/ssu-iconic-building-wide.webp" />
       {readOnly ? <ReadOnlyBanner status={enrolment?.status} /> : null}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">

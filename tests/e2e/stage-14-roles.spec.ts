@@ -25,8 +25,8 @@ test.beforeAll(async () => {
     // Use a subject of the learner's current semester so the result row exists for it.
     const [subj] = await q(`select s.id from subjects s join batch_semesters bs on bs.semester_id = s.semester_id where bs.id = $1 order by s.code limit 1`, [st.bs]);
     const [sch] = await q(`insert into exam_schedules (batch_semester_id, name, type) values ($1, $2, 'term_end') returning id`, [st.bs, `${tag} schedule`]);
-    const [ex] = await q(`insert into exams (exam_schedule_id, subject_id, starts_at, ends_at, duration_minutes, paper_id, paper_ids, proctoring_config, max_marks, pass_marks, grace_minutes)
-        values ($1, $2, now() - interval '5 minutes', now() + interval '85 minutes', 60, $3, array[$3]::uuid[], '{"ai_monitoring": false}'::jsonb, 100, 40, 5) returning id`, [sch.id, subj.id, paper.paper_id]);
+    const [ex] = await q(`insert into exams (enabled, exam_schedule_id, subject_id, starts_at, ends_at, duration_minutes, paper_id, paper_ids, proctoring_config, max_marks, pass_marks, grace_minutes)
+        values (true, $1, $2, now() - interval '5 minutes', now() + interval '85 minutes', 60, $3, array[$3]::uuid[], '{"ai_monitoring": false}'::jsonb, 100, 40, 5) returning id`, [sch.id, subj.id, paper.paper_id]);
     const [a] = await q(`insert into exam_attempts (exam_id, student_id, status, started_at, paper_id, answers, flags, identity_check)
         values ($1, $2, 'in_progress', now(), $3, '{}'::jsonb, '[]'::jsonb, '{"passed": true}'::jsonb) returning id`, [ex.id, st.student_id, paper.paper_id]);
     await q(`insert into proctoring_sessions (exam_attempt_id, retention_until) values ($1, now() + interval '30 days')`, [a.id]);

@@ -16,7 +16,7 @@ test("landing: iconic building hero, tagline, and sections in the required order
   await page.goto("/");
   await expect(page.getByTestId("tagline").first()).toHaveText(t);
   await expect(page.locator('img[src*="ssu-iconic-building"]').first()).toBeVisible();
-  await expect(page.getByRole("link", { name: /student login/i }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /^login$/i }).first()).toBeVisible();
   const order = await page.evaluate(() => ["programs", "why", "founder", "contact"].map((id) => document.getElementById(id)?.getBoundingClientRect().top ?? -1));
   expect(order.every((y) => y >= 0)).toBeTruthy();
   expect([...order].sort((a, b) => a - b)).toEqual(order);

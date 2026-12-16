@@ -22,8 +22,8 @@ test.beforeAll(async () => {
         join batch_semesters bs on bs.batch_id = e.batch_id and bs.semester_id = sm.id where p.email = $1`, [USERS.student]);
     const [paper] = await q(`select e.paper_id, e.subject_id, e.max_marks, e.pass_marks from exams e join exam_schedules es on es.id = e.exam_schedule_id where es.name like 'Term-End%MBA Semester 1%' and e.paper_id is not null limit 1`);
     const [sch] = await q(`insert into exam_schedules (batch_semester_id, name, type) values ($1, $2, 'term_end') returning id`, [st.bs, `${tag} schedule`]);
-    const mk = async (startOffsetMin: number) => (await q(`insert into exams (exam_schedule_id, subject_id, starts_at, ends_at, duration_minutes, paper_id, paper_ids, proctoring_config, max_marks, pass_marks, grace_minutes)
-        values ($1, $2, now() + make_interval(mins => $3), now() + make_interval(mins => $3 + 90), 60, $4, array[$4]::uuid[], '{"ai_monitoring": false, "tab_switch_limit": 50}'::jsonb, $5, $6, 5) returning id`,
+    const mk = async (startOffsetMin: number) => (await q(`insert into exams (enabled, exam_schedule_id, subject_id, starts_at, ends_at, duration_minutes, paper_id, paper_ids, proctoring_config, max_marks, pass_marks, grace_minutes)
+        values (true, $1, $2, now() + make_interval(mins => $3), now() + make_interval(mins => $3 + 90), 60, $4, array[$4]::uuid[], '{"ai_monitoring": false, "tab_switch_limit": 50}'::jsonb, $5, $6, 5) returning id`,
         [sch.id, paper.subject_id, startOffsetMin, paper.paper_id, paper.max_marks ?? 100, paper.pass_marks ?? 40]))[0].id as string;
     const exam = await mk(-2), exam2 = await mk(-2);
     await q(`insert into exam_registrations (exam_id, student_id, hall_ticket_no) values ($1, $3, $4), ($2, $3, $4)`, [exam, exam2, st.student_id, `HT/S9/${tag.slice(3)}`]);

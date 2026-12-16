@@ -37,14 +37,27 @@ async function graphToken(): Promise<string> {
   return res.access_token;
 }
 
-function userBase(): string {
-  const upn = optionalEnv("MS_SERVICE_ACCOUNT_UPN", "odl-live@srisriuniversity.edu.in");
-  return `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(upn)}`;
+/**
+ * The onlineMeetings API only accepts the organiser's Entra object ID in the URL (a UPN gives
+ * "userId in request URL is not a valid GUID"). Use MS_SERVICE_ACCOUNT_OBJECT_ID, or resolve the UPN once.
+ */
+let cachedUserId: string | null = null;
+async function serviceAccountId(): Promise<string> {
+  if (cachedUserId) return cachedUserId;
+  const configured = optionalEnv("MS_SERVICE_ACCOUNT_OBJECT_ID", "");
+  if (configured) return (cachedUserId = configured);
+  const upn = optionalEnv("MS_SERVICE_ACCOUNT_UPN", "classes@srisriuniversity.edu.in");
+  const token = await graphToken();
+  const u = await fetchJson<{ id: string }>(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(upn)}?$select=id`, { headers: { Authorization: `Bearer ${token}` }, label: "graph resolve service account" });
+  return (cachedUserId = u.id);
+}
+async function userBase(): Promise<string> {
+  return `https://graph.microsoft.com/v1.0/users/${await serviceAccountId()}`;
 }
 
 async function graph<T>(path: string, init: RequestInit & { label?: string } = {}): Promise<T> {
   const token = await graphToken();
-  return fetchJson<T>(path.startsWith("https://") ? path : `${userBase()}${path}`, {
+  return fetchJson<T>(path.startsWith("https://") ? path : `${await userBase()}${path}`, {
     ...init,
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(init.headers ?? {}) },
   });
@@ -66,21 +79,36 @@ export const graphMeetings: MeetingsAdapter = {
   name: "graph",
 
   async createMeeting(input: CreateMeetingInput): Promise<Meeting> {
+    // createOrGet is idempotent on externalId (the LMS session id): re-running the job never duplicates a meeting.
+    // It only accepts subject / times / externalId / participants, so meeting options are applied with a PATCH after.
     const body: Record<string, unknown> = {
       subject: input.subject,
       startDateTime: input.startsAt,
       endDateTime: input.endsAt,
       externalId: input.sessionId,
-      recordAutomatically: input.recordAutomatically ?? true,
-      allowAttendeeToEnableCamera: true,
-      lobbyBypassSettings: { scope: "organization" },
     };
     if (input.coOrganizerEmail) {
-      body.participants = {
-        attendees: [{ upn: input.coOrganizerEmail, role: "coorganizer" }],
-      };
+      body.participants = { attendees: [{ upn: input.coOrganizerEmail, role: "coorganizer" }] };
     }
-    const m = await graph<GraphMeeting>("/onlineMeetings", { method: "POST", body: JSON.stringify(body), label: "graph createMeeting" });
+    let m: GraphMeeting;
+    try {
+      m = await graph<GraphMeeting>("/onlineMeetings/createOrGet", { method: "POST", body: JSON.stringify(body), label: "graph createMeeting" });
+    } catch (e) {
+      // 6010: the faculty email is not a Microsoft 365 user of the tenant, so it cannot be co-organiser.
+      // Create the meeting without the co-organiser; faculty still join from the LMS link.
+      if (!body.participants || !/6010|CoOrganizer|Non AAD/i.test(String(e))) throw e;
+      delete body.participants;
+      m = await graph<GraphMeeting>("/onlineMeetings/createOrGet", { method: "POST", body: JSON.stringify(body), label: "graph createMeeting (no co-organiser)" });
+    }
+    try {
+      await graph(`/onlineMeetings/${m.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ recordAutomatically: input.recordAutomatically ?? true, allowAttendeeToEnableCamera: true, lobbyBypassSettings: { scope: "organization" } }),
+        label: "graph meeting options",
+      });
+    } catch {
+      // Options are best-effort: the meeting and its link exist; the Teams meeting policy still applies.
+    }
     return toMeeting(m);
   },
 
@@ -127,7 +155,7 @@ export const graphMeetings: MeetingsAdapter = {
   async getRecording(meetingId: string): Promise<{ url?: string }> {
     const r = await graph<{ value: Array<{ id: string; recordingContentUrl?: string }> }>(`/onlineMeetings/${meetingId}/recordings`, { label: "graph recordings" });
     const first = r.value?.[0];
-    return { url: first?.recordingContentUrl ?? (first ? `${userBase()}/onlineMeetings/${meetingId}/recordings/${first.id}/content` : undefined) };
+    return { url: first?.recordingContentUrl ?? (first ? `${await userBase()}/onlineMeetings/${meetingId}/recordings/${first.id}/content` : undefined) };
   },
 
   async createBreakoutRooms(meetingId: string, rooms: BreakoutRoomInput[]): Promise<BreakoutRoom[]> {

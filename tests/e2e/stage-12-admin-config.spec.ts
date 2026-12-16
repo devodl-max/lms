@@ -28,23 +28,22 @@ test("admin changes limits; faculty and learners see the effect", async ({ page 
   await page.getByRole("tab", { name: /Limits/ }).click();
   await page.getByLabel(/Idle timeout/).fill("45");
   await page.getByLabel(/Re-evaluation window/).fill("20");
-  await page.getByLabel(/downloadable by default/i).check();
   await page.getByLabel(/Social-media share/i).check();
   await page.getByRole("button", { name: /^Save/ }).first().click();
   await expect(page.getByText(/Platform limits saved/)).toBeVisible();
   const vals = Object.fromEntries((await withDb((q) => q(`select key, value from platform_settings where key = any($1)`, [KEYS]))).map((r) => [r.key, r.value]));
   expect(vals.session_limits.idle_minutes).toBe(45);
   expect(vals.re_evaluation_window_days).toBe(20);
-  expect(vals.download_default).toBe(true);
+  expect(vals.download_default).toBe(false); // no-download policy (Dec 2026 task list)
   expect(vals.social_share).toBe(true);
 
-  // Faculty: new content starts as downloadable.
+  // Faculty: material is view-only; the content dialog states the no-download policy.
   await page.context().clearCookies();
   await login(page, USERS.faculty);
   const [subj] = await withDb((q) => q(`select sf.subject_id from subject_faculty sf join profiles p on p.id = sf.faculty_id where p.email = $1 limit 1`, [USERS.faculty]));
   await page.goto(`/faculty/subjects/${subj.subject_id}`);
   await page.getByRole("button", { name: /Content$|Add content/ }).first().click();
-  await expect(page.getByRole("dialog").getByRole("switch")).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("dialog").getByText(/downloads are disabled/i)).toBeVisible();
 
   // Graduate: "Add to LinkedIn" appears and links the public verification page.
   await page.context().clearCookies();

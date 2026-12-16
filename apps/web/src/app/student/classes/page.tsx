@@ -6,6 +6,7 @@ import { PageHeader, StatCard, EmptyState, Section, LinkButton } from "@/compone
 import { cn, fmtDate, fmtTime, startOfIstDay, istDayKey } from "@/lib/utils";
 import { getStudentContext } from "../_lib/data";
 import { JoinButton } from "../_components/join-button";
+import { recordingHref } from "@/lib/content/recording";
 import { Pill } from "../_components/misc";
 
 const UPCOMING_DAYS = 14;
@@ -80,10 +81,10 @@ export default async function ClassesPage({ searchParams }: PageProps<"/student/
         {new Date(s.ends_at) < now || s.status === "completed" || s.status === "cancelled" ? (
           <div className="flex flex-wrap items-center gap-2">
             {s.status === "cancelled" ? <Pill tone="red">Cancelled</Pill> : att.has(s.id) ? (att.get(s.id)?.present ? <Pill tone="green"><CheckCircle2 className="h-3 w-3" /> Present{att.get(s.id)?.duration_minutes ? ` · ${att.get(s.id)?.duration_minutes}m` : ""}</Pill> : <Pill tone="red"><XCircle className="h-3 w-3" /> Absent</Pill>) : <Pill>Attendance pending</Pill>}
-            {s.recording_url ? <LinkButton href={s.recording_url} size="sm" variant="outline"><PlayCircle /> Recording</LinkButton> : null}
+            {s.recording_url ? <LinkButton href={recordingHref(s.id, s.recording_url)!} size="sm" variant="outline"><PlayCircle /> Recording</LinkButton> : null}
           </div>
         ) : (
-          <JoinButton startsAt={s.starts_at} endsAt={s.ends_at} joinUrl={s.join_url} audioOnly={s.audio_only} recordingUrl={s.recording_url} leadMinutes={leadMinutes} status={s.status} />
+          <JoinButton startsAt={s.starts_at} endsAt={s.ends_at} joinUrl={s.join_url} audioOnly={s.audio_only} recordingUrl={recordingHref(s.id, s.recording_url)} leadMinutes={leadMinutes} status={s.status} />
         )}
       </div>
     </div>

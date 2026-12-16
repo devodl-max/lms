@@ -184,7 +184,7 @@ async function main() {
     const keys = S.chapters.flatMap((c) => c.keys).slice(0, 10);
     const paper = await one(db, `insert into public.papers (subject_id, title, generation_rules, question_ids, set_no, total_marks, created_by, locked) values ($1,$2,$3::jsonb,$4,1,70,$5,true) returning id`, [S.id, `${code} ${S.name} – Term-End Paper (June 2026)`, j({ mcq: 10, total: 70 }), qids, S.faculty]);
     const start = ist(`2026-06-${22 + k}`, '10:00');
-    const exam = await one(db, `insert into public.exams (exam_schedule_id, subject_id, starts_at, ends_at, duration_minutes, grace_minutes, paper_id, paper_ids, max_marks, pass_marks) values ($1,$2,$3,$4,60,10,$5,$6,70,28) returning id`, [sched1.id, S.id, start, new Date(start.getTime() + 2 * 3600_000), paper.id, [paper.id]]);
+    const exam = await one(db, `insert into public.exams (exam_schedule_id, subject_id, starts_at, ends_at, duration_minutes, grace_minutes, paper_id, paper_ids, max_marks, pass_marks, enabled, enabled_at) values ($1,$2,$3,$4,60,10,$5,$6,70,28,true,now()) returning id`, [sched1.id, S.id, start, new Date(start.getTime() + 2 * 3600_000), paper.id, [paper.id]]);
     for (const [si, s] of janCohort.entries()) {
       await db.query(`insert into public.exam_registrations (exam_id, student_id, hall_ticket_no) values ($1,$2,$3)`, [exam.id, s.id, `HT/2026/PGDBA/${String(si + 1).padStart(4, '0')}`]);
       const answers = Object.fromEntries(qids.map((qid, qi) => [qid, qi < s.exam1 ? keys[qi] : LETTERS[(LETTERS.indexOf(keys[qi]) + 1) % 4]]));
@@ -249,7 +249,7 @@ async function main() {
       const S = SUB[code];
       const qids = S.chapters.flatMap((c) => c.questions).slice(0, 10);
       const paper = await one(db, `insert into public.papers (subject_id, title, generation_rules, question_ids, set_no, total_marks, created_by, locked) values ($1,$2,$3::jsonb,$4,1,70,$5,true) returning id`, [S.id, `${code} ${S.name} – Term-End Paper`, j({ mcq: 10, total: 70 }), qids, S.faculty]);
-      await db.query(`insert into public.exams (exam_schedule_id, subject_id, starts_at, ends_at, duration_minutes, grace_minutes, paper_id, paper_ids, max_marks, pass_marks) values ($1,$2,$3,$4,30,5,$5,$6,70,28)`, [sched.id, S.id, openNow, closes, paper.id, [paper.id]]);
+      await db.query(`insert into public.exams (exam_schedule_id, subject_id, starts_at, ends_at, duration_minutes, grace_minutes, paper_id, paper_ids, max_marks, pass_marks, enabled, enabled_at) values ($1,$2,$3,$4,30,5,$5,$6,70,28,true,now())`, [sched.id, S.id, openNow, closes, paper.id, [paper.id]]);
     }
   }
   log('proctored term-end exams open now for 30 days: Semester 1 (Jul-2026) and Semester 2 (Jan-2026)');

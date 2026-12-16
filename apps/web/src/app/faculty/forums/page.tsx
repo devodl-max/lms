@@ -28,7 +28,7 @@ export default async function ForumsPage({ searchParams }: PageProps<"/faculty/f
 
   return (
     <div>
-      <PageHeader title="Forums" subtitle="Course-wise discussion threads for your subjects. Pin, lock, reply and moderate." icon={MessageSquare} crumbs={[{ label: "Faculty", href: "/faculty" }, { label: "Forums" }]} actions={<NewThread subjects={subjects.map((s) => ({ id: s.id, code: s.code, name: s.name }))} />} />
+      <PageHeader title="Discussion Forum" subtitle="Course-wise discussion threads for your subjects. Pin, lock, reply and moderate." icon={MessageSquare} crumbs={[{ label: "Faculty", href: "/faculty" }, { label: "Discussion Forum" }]} actions={<NewThread subjects={subjects.map((s) => ({ id: s.id, code: s.code, name: s.name }))} />} />
       <div className="mb-6 grid grid-cols-3 gap-3">
         <StatCard label="Threads" value={rows.length} icon={MessagesSquare} />
         <StatCard label="Unanswered" value={rows.filter((t) => t.reply_count === 0).length} icon={MessageSquare} tone={rows.some((t) => t.reply_count === 0) ? "gold" : "muted"} />

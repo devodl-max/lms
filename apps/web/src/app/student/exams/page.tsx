@@ -21,6 +21,7 @@ type ExamRow = {
   duration_minutes: number;
   grace_minutes: number | null;
   max_marks: number | null;
+  enabled: boolean;
   subjects: { code: string; name: string } | null;
 };
 
@@ -47,7 +48,7 @@ export default async function StudentExamsPage() {
   const schedIds = (schedules ?? []).map((s) => s.id);
 
   const { data: examsRaw } = schedIds.length
-    ? await admin.from("exams").select("id, exam_schedule_id, subject_id, starts_at, ends_at, duration_minutes, grace_minutes, max_marks, subjects(code, name)").in("exam_schedule_id", schedIds).order("starts_at")
+    ? await admin.from("exams").select("id, exam_schedule_id, subject_id, starts_at, ends_at, duration_minutes, grace_minutes, max_marks, enabled, subjects(code, name)").in("exam_schedule_id", schedIds).order("starts_at")
     : { data: [] as never[] };
   const exams = (examsRaw ?? []) as unknown as ExamRow[];
   const examIds = exams.map((e) => e.id);
@@ -78,7 +79,7 @@ export default async function StudentExamsPage() {
     <div>
       <PageHeader
         title="Examinations"
-        subtitle="Register, download your hall ticket and enter the proctored exam room."
+        subtitle="Register for your exams and enter the proctored exam room once the examination cell enables it."
         icon={FileText}
         image="/brand/ssu-iconic-building-wide.webp"
         actions={<LinkButton href="/student/results" variant="gold">Results</LinkButton>}
@@ -119,10 +120,7 @@ export default async function StudentExamsPage() {
                   <div className="flex flex-wrap gap-2">
                     {registeredAll ? (
                       <>
-                        <Badge variant="success"><ShieldCheck className="h-3 w-3" /> {hallTicket}</Badge>
-                        <Button asChild variant="outline" size="sm">
-                          <a href={`/api/exam/hall-ticket/${s.id}`} target="_blank" rel="noopener"><Download /> Hall ticket</a>
-                        </Button>
+                        <Badge variant="success"><ShieldCheck className="h-3 w-3" /> Registered</Badge>
                       </>
                     ) : regState === "open" && sExams.length ? (
                       <RegisterButton scheduleId={s.id} examCount={sExams.length} />
@@ -164,8 +162,8 @@ export default async function StudentExamsPage() {
                                     <PlayCircle /> {status === "in_progress" ? "Resume exam" : "Enter exam"}
                                   </LinkButton>
                                 ) : (
-                                  <Button size="sm" variant="outline" disabled title={!regByExam.has(e.id) ? "Register first" : window === "upcoming" ? `Opens ${fmtDateTime(examOpensAt(e))}` : "Window closed"}>
-                                    {!regByExam.has(e.id) ? "Register first" : window === "upcoming" ? `Opens ${fmtTime(examOpensAt(e))}, ${fmtDate(examOpensAt(e))}` : "Closed"}
+                                  <Button size="sm" variant="outline" disabled title={window === "disabled" ? "The examination cell has not enabled this exam yet" : !regByExam.has(e.id) ? "Register first" : window === "upcoming" ? `Opens ${fmtDateTime(examOpensAt(e))}` : "Window closed"}>
+                                    {window === "disabled" ? "Not enabled yet" : !regByExam.has(e.id) ? "Register first" : window === "upcoming" ? `Opens ${fmtTime(examOpensAt(e))}, ${fmtDate(examOpensAt(e))}` : "Closed"}
                                   </Button>
                                 )}
                               </TD>

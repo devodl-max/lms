@@ -56,7 +56,7 @@ const fmtT = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).
  * (content_progress every 15s; the database counts a video as watched after 60% real watch time,
  * accumulated across sittings) and a low-bandwidth audio-only mode.
  */
-export function VideoPlayer({ contentItemId, primaryUrl, backupUrl, audioUrl, poster, videoIndex = [], checkpoints = [], initialPosition = 0, initialWatched = 0, initialCompleted = false, durationSeconds, readOnly, className }: { contentItemId: string; initialWatched?: number; initialCompleted?: boolean; primaryUrl?: string | null; backupUrl?: string | null; audioUrl?: string | null; poster?: string | null; videoIndex?: VideoIndexEntry[]; checkpoints?: Checkpoint[]; initialPosition?: number; durationSeconds?: number | null; readOnly?: boolean; className?: string }) {
+export function VideoPlayer({ contentItemId, primaryUrl, backupUrl, subtitlesUrl, audioUrl, poster, videoIndex = [], checkpoints = [], initialPosition = 0, initialWatched = 0, initialCompleted = false, durationSeconds, readOnly, className }: { contentItemId: string; initialWatched?: number; initialCompleted?: boolean; primaryUrl?: string | null; backupUrl?: string | null; /** WebVTT subtitles (shown with the CC button). */ subtitlesUrl?: string | null; audioUrl?: string | null; poster?: string | null; videoIndex?: VideoIndexEntry[]; checkpoints?: Checkpoint[]; initialPosition?: number; durationSeconds?: number | null; readOnly?: boolean; className?: string }) {
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const [source, setSource] = React.useState<"primary" | "backup">(primaryUrl ? "primary" : "backup");
   const [audioOnly, setAudioOnly] = React.useState(false);
@@ -227,6 +227,9 @@ export function VideoPlayer({ contentItemId, primaryUrl, backupUrl, audioUrl, po
             <video
               ref={videoRef}
               controls
+              controlsList="nodownload"
+              disableRemotePlayback
+              onContextMenu={(e) => e.preventDefault()}
               playsInline
               preload="metadata"
               poster={poster ?? undefined}
@@ -239,7 +242,9 @@ export function VideoPlayer({ contentItemId, primaryUrl, backupUrl, audioUrl, po
                 if (source === "primary" && backupUrl) setSource("backup");
                 else setError("Playback failed");
               }}
-            />
+            >
+              {subtitlesUrl ? <track kind="subtitles" src={subtitlesUrl} srcLang="en" label="English" default /> : null}
+            </video>
             {audioOnly ? (
               <div className="absolute inset-x-0 top-0 flex h-[calc(100%-4rem)] flex-col items-center justify-center bg-ink text-white/80">
                 {poster ? (

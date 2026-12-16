@@ -134,6 +134,28 @@ export async function deleteChapter(input: unknown) {
   });
 }
 
+/* ---------------- Default in-video checkpoint ---------------- */
+// Every new video gets a checkpoint at a default time with a default question, so the pop-up quiz works from day one.
+// Faculty / admin then edit the time, the question and its options (content manager → checkpoint chip → Edit).
+const topicOf = (title: string) => title.replace(/^Ud+-/, "").replace(/-d{2}$/, "").trim() || title;
+export async function defaultCheckpointTime(durationSeconds: number | null | undefined): Promise<number> {
+  return durationSeconds && durationSeconds > 60 ? Math.floor(durationSeconds / 2) : 300;
+}
+async function insertDefaultCheckpoint(supabase: Awaited<ReturnType<typeof createClient>>, item: { id: string; chapter_id: string; title: string; duration_seconds: number | null }, subjectId: string, userId: string) {
+  const topic = topicOf(item.title);
+  const { data: q, error: qErr } = await supabase.from("question_bank").insert({
+    subject_id: subjectId, chapter_id: item.chapter_id, type: "mcq", difficulty: "easy", marks: 1, tags: ["default-checkpoint"], created_by: userId,
+    body: { text: `Quick check: what is this part of the lecture mainly about? (Default question — faculty, please edit.)`, options: [{ id: "a", text: topic }, { id: "b", text: "A topic from a different subject" }, { id: "c", text: "None of these" }, { id: "d", text: "I am not sure yet" }] },
+    answer: { correct: ["a"] },
+  }).select("id").single();
+  if (qErr || !q) return null;
+  const { data: quiz } = await supabase.from("quizzes").insert({
+    chapter_id: item.chapter_id, subject_id: subjectId, title: "Checkpoint", question_ids: [q.id], selection_rules: { count: 1 }, randomise: false, attempts_allowed: 99, pass_percent: 0,
+    is_embedded_in_video: true, quiz_type: "video_checkpoint", video_timestamp: await defaultCheckpointTime(item.duration_seconds), content_item_id: item.id, published: true, created_by: userId,
+  }).select("id").single();
+  return quiz?.id ?? null;
+}
+
 /* ---------------- Content items ---------------- */
 const contentFields = z.object({
   type: z.enum(["video", "pdf", "doc", "ppt", "audio", "scorm", "xapi", "link", "reading"]),
@@ -157,11 +179,12 @@ export async function createContent(input: unknown) {
     const { count } = await supabase.from("content_items").select("id", { count: "exact", head: true }).eq("chapter_id", p.chapter_id);
     const { data, error } = await supabase.from("content_items").insert({
       chapter_id: p.chapter_id, type: p.type, title: p.title.trim(), order: (count ?? 0) + 1, primary_url: clean(p.primary_url), backup_url: clean(p.backup_url), file_ref: clean(p.file_ref),
-      is_downloadable: p.is_downloadable, duration_seconds: p.duration_seconds ?? null, transcript: clean(p.transcript), video_index: p.video_index, created_by: user.id, version: 1,
+      is_downloadable: false, duration_seconds: p.duration_seconds ?? null, transcript: clean(p.transcript), video_index: p.video_index, created_by: user.id, version: 1,
     }).select("id").single();
     if (error) return fail(error.message);
     await supabase.from("content_versions").insert({ content_item_id: data.id, version: 1, file_ref: clean(p.file_ref), primary_url: clean(p.primary_url), backup_url: clean(p.backup_url), changed_by: user.id, change_note: "Created" });
-    await logActivity("content.create", "content_item", data.id, { chapter_id: p.chapter_id, type: p.type, title: p.title });
+    const checkpointId = p.type === "video" ? await insertDefaultCheckpoint(supabase, { id: data.id, chapter_id: p.chapter_id, title: p.title.trim(), duration_seconds: p.duration_seconds ?? null }, p.subject_id, user.id) : null;
+    await logActivity("content.create", "content_item", data.id, { chapter_id: p.chapter_id, type: p.type, title: p.title, default_checkpoint: checkpointId });
     revalidatePath(path(p.subject_id));
     return okay({ id: data.id });
   });
@@ -175,7 +198,7 @@ export async function updateContent(input: unknown) {
     const supabase = await createClient();
     const version = item.version + 1;
     const { error } = await supabase.from("content_items").update({
-      type: p.type, title: p.title.trim(), primary_url: clean(p.primary_url), backup_url: clean(p.backup_url), file_ref: clean(p.file_ref), is_downloadable: p.is_downloadable,
+      type: p.type, title: p.title.trim(), primary_url: clean(p.primary_url), backup_url: clean(p.backup_url), file_ref: clean(p.file_ref), is_downloadable: false,
       duration_seconds: p.duration_seconds ?? null, transcript: clean(p.transcript), video_index: p.video_index, version,
     }).eq("id", p.id);
     if (error) return fail(error.message);
@@ -299,11 +322,47 @@ export async function createCheckpoint(input: unknown) {
     const user = await requireContentAuthor();
     const { item, subjectId } = await guardContent(p.content_item_id);
     const supabase = await createClient();
-    const { data, error } = await supabase.from("quizzes").insert({ chapter_id: item.chapter_id, subject_id: subjectId, title: p.title, question_ids: p.question_ids, selection_rules: { count: p.question_ids.length }, randomise: false, attempts_allowed: 99, pass_percent: p.pass_percent, is_embedded_in_video: true, video_timestamp: p.video_timestamp, content_item_id: p.content_item_id, published: true, created_by: user.id }).select("id").single();
+    const { data, error } = await supabase.from("quizzes").insert({ chapter_id: item.chapter_id, subject_id: subjectId, title: p.title, question_ids: p.question_ids, selection_rules: { count: p.question_ids.length }, randomise: false, attempts_allowed: 99, pass_percent: p.pass_percent, is_embedded_in_video: true, quiz_type: "video_checkpoint", video_timestamp: p.video_timestamp, content_item_id: p.content_item_id, published: true, created_by: user.id }).select("id").single();
     if (error) return fail(error.message);
     await logActivity("quiz.publish", "quiz", data.id, { embedded: true, content_item_id: p.content_item_id, t: p.video_timestamp });
     revalidatePath(path(subjectId));
     return okay({ id: data.id });
+  });
+}
+export type CheckpointDetail = { id: string; title: string; video_timestamp: number; pass_percent: number; question: { id: string; text: string; options: { id: string; text: string }[]; correct: string } | null };
+export async function getCheckpoint(input: unknown): Promise<ActionResult<CheckpointDetail>> {
+  return wrap(async () => {
+    const p = z.object({ id: uuid }).parse(input);
+    await requireContentAuthor();
+    const supabase = await createClient();
+    const { data: quiz } = await supabase.from("quizzes").select("id, title, video_timestamp, pass_percent, question_ids, subject_id").eq("id", p.id).eq("is_embedded_in_video", true).maybeSingle();
+    if (!quiz) return fail("Checkpoint not found");
+    await assertSubjectAuthor(quiz.subject_id!);
+    const qid = (quiz.question_ids ?? [])[0];
+    const { data: q } = qid ? await supabase.from("question_bank").select("id, type, body, answer").eq("id", qid).maybeSingle() : { data: null };
+    const body = (q?.body ?? {}) as { text?: string; options?: { id: string; text: string }[] };
+    const correct = ((q?.answer ?? {}) as { correct?: string[] }).correct?.[0] ?? "a";
+    return okay({ id: quiz.id, title: quiz.title, video_timestamp: quiz.video_timestamp ?? 0, pass_percent: Number(quiz.pass_percent ?? 0), question: q && q.type === "mcq" ? { id: q.id, text: body.text ?? "", options: body.options ?? [], correct } : null });
+  });
+}
+export async function updateCheckpoint(input: unknown) {
+  return wrap(async () => {
+    const p = z.object({
+      id: uuid, subject_id: uuid, title: z.string().min(2).max(200), video_timestamp: z.coerce.number().int().min(0), pass_percent: z.coerce.number().min(0).max(100),
+      question: z.object({ id: uuid, text: z.string().trim().min(5).max(1000), options: z.array(z.object({ id: z.string().min(1).max(4), text: z.string().trim().min(1).max(300) })).min(2).max(6), correct: z.string().min(1).max(4) }).nullable().optional(),
+    }).parse(input);
+    await requireContentAuthor(); await assertSubjectAuthor(p.subject_id);
+    const supabase = await createClient();
+    const { error } = await supabase.from("quizzes").update({ title: p.title, video_timestamp: p.video_timestamp, pass_percent: p.pass_percent }).eq("id", p.id).eq("is_embedded_in_video", true).eq("subject_id", p.subject_id);
+    if (error) return fail(error.message);
+    if (p.question) {
+      if (!p.question.options.some((o) => o.id === p.question!.correct)) return fail("Pick the correct option");
+      const { error: qe } = await supabase.from("question_bank").update({ body: { text: p.question.text, options: p.question.options }, answer: { correct: [p.question.correct] }, tags: ["checkpoint"] }).eq("id", p.question.id).eq("subject_id", p.subject_id);
+      if (qe) return fail(qe.message);
+    }
+    await logActivity("quiz.checkpoint_update", "quiz", p.id, { t: p.video_timestamp });
+    revalidatePath(path(p.subject_id));
+    return okay();
   });
 }
 export async function deleteCheckpoint(input: unknown) {

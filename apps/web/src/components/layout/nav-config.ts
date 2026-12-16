@@ -1,7 +1,7 @@
 import { ADMISSIONS_ENABLED } from "@/lib/features";
 import {
   LayoutDashboard, BookOpen, Video, ClipboardList, FileText, MessageSquare, Users, GraduationCap, CalendarDays, Wallet, Award, LifeBuoy, Map,
-  Settings, ShieldCheck, Library, ListChecks, BarChart3, Megaphone, UserCog, FolderKanban, FileCheck2, Eye, Gavel, NotebookPen, Bell, Building2, Layers, type LucideIcon,
+  Settings, ShieldCheck, Library, ListChecks, BarChart3, Megaphone, UserCog, FolderKanban, FileCheck2, Eye, Gavel, NotebookPen, Bell, Building2, Layers, MessagesSquare, type LucideIcon,
 } from "lucide-react";
 
 export type NavItem = { label: string; href: string; icon: LucideIcon; badgeKey?: string };
@@ -18,8 +18,8 @@ export const NAV: Record<string, NavGroup[]> = {
       { label: "Results", href: "/student/results", icon: Award },
     ] },
     { title: "Community", items: [
-      { label: "Forums", href: "/student/forums", icon: MessageSquare },
-      { label: "Groups & Wiki", href: "/student/groups", icon: Users },
+      { label: "Discussion Forum", href: "/student/forums", icon: MessageSquare },
+      { label: "Groups", href: "/student/groups", icon: Users },
       { label: "My Journal", href: "/student/journal", icon: NotebookPen },
       { label: "Mentor", href: "/student/mentor", icon: GraduationCap },
     ] },
@@ -45,7 +45,9 @@ export const NAV: Record<string, NavGroup[]> = {
     { title: "Teach", items: [
       { label: "Class Sessions", href: "/faculty/sessions", icon: Video },
       { label: "Evaluation", href: "/faculty/evaluation", icon: Gavel },
-      { label: "Forums", href: "/faculty/forums", icon: MessageSquare },
+      { label: "Doubts", href: "/faculty/doubts", icon: MessagesSquare },
+      { label: "Discussion Forum", href: "/faculty/forums", icon: MessageSquare },
+      { label: "Groups", href: "/faculty/groups", icon: Users },
       { label: "Announcements", href: "/faculty/announcements", icon: Megaphone },
       { label: "Analytics", href: "/faculty/analytics", icon: BarChart3 },
     ] },
@@ -81,6 +83,7 @@ export const NAV: Record<string, NavGroup[]> = {
       { label: "Dashboard", href: "/mentor", icon: LayoutDashboard },
       { label: "My Learners", href: "/mentor/learners", icon: Users },
       { label: "Interactions", href: "/mentor/interactions", icon: NotebookPen },
+      { label: "Messages", href: "/mentor/messages", icon: MessagesSquare },
       { label: "Group Chat", href: "/mentor/chat", icon: MessageSquare },
       { label: "Sessions", href: "/mentor/sessions", icon: Video },
     ] },

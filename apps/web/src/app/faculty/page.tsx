@@ -50,7 +50,7 @@ export default async function FacultyDashboard() {
     { title: "Question Papers", description: "Randomised sets", icon: FileText, href: "/faculty/papers" },
     { title: "Evaluation", description: "Moderation queue", icon: Gavel, href: "/faculty/evaluation", tone: "gold" as const },
     { title: "Class Sessions", description: "Join, attendance, recordings", icon: Video, href: "/faculty/sessions", image: "/brand/ssu-iconic-building-wide.webp" },
-    { title: "Forums", description: "Moderate discussions", icon: MessageSquare, href: "/faculty/forums" },
+    { title: "Discussion Forum", description: "Moderate discussions", icon: MessageSquare, href: "/faculty/forums" },
     { title: "Announcements", description: "Dashboard / email / SMS", icon: Megaphone, href: "/faculty/announcements" },
     { title: "Analytics", description: "Engagement & risk", icon: BarChart3, href: "/faculty/analytics", tone: "green" as const },
   ];

@@ -899,6 +899,24 @@ export type Database = {
           },
         ]
       }
+      chat_reads: {
+        Row: {
+          read_at: string
+          room: string
+          user_id: string
+        }
+        Insert: {
+          read_at?: string
+          room: string
+          user_id: string
+        }
+        Update: {
+          read_at?: string
+          room?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       chat_messages: {
         Row: {
           body: string
@@ -1034,6 +1052,10 @@ export type Database = {
       }
       content_items: {
         Row: {
+          subtitles_vtt: string | null
+          transcript_status: string | null
+          transcript_error: string | null
+          transcribed_at: string | null
           backup_url: string | null
           chapter_id: string
           created_at: string
@@ -1054,6 +1076,10 @@ export type Database = {
           video_index: Json | null
         }
         Insert: {
+          subtitles_vtt?: string | null
+          transcript_status?: string | null
+          transcript_error?: string | null
+          transcribed_at?: string | null
           backup_url?: string | null
           chapter_id: string
           created_at?: string
@@ -1074,6 +1100,10 @@ export type Database = {
           video_index?: Json | null
         }
         Update: {
+          subtitles_vtt?: string | null
+          transcript_status?: string | null
+          transcript_error?: string | null
+          transcribed_at?: string | null
           backup_url?: string | null
           chapter_id?: string
           created_at?: string
@@ -1655,6 +1685,9 @@ export type Database = {
       }
       exams: {
         Row: {
+          enabled: boolean
+          enabled_at: string | null
+          enabled_by: string | null
           created_at: string
           duration_minutes: number
           ends_at: string
@@ -1670,6 +1703,9 @@ export type Database = {
           subject_id: string
         }
         Insert: {
+          enabled?: boolean
+          enabled_at?: string | null
+          enabled_by?: string | null
           created_at?: string
           duration_minutes?: number
           ends_at: string
@@ -1685,6 +1721,9 @@ export type Database = {
           subject_id: string
         }
         Update: {
+          enabled?: boolean
+          enabled_at?: string | null
+          enabled_by?: string | null
           created_at?: string
           duration_minutes?: number
           ends_at?: string
@@ -3069,6 +3108,7 @@ export type Database = {
       }
       quizzes: {
         Row: {
+          quiz_type: string
           attempts_allowed: number
           chapter_id: string | null
           content_item_id: string | null
@@ -3088,6 +3128,7 @@ export type Database = {
           video_timestamp: number | null
         }
         Insert: {
+          quiz_type?: string
           attempts_allowed?: number
           chapter_id?: string | null
           content_item_id?: string | null
@@ -3107,6 +3148,7 @@ export type Database = {
           video_timestamp?: number | null
         }
         Update: {
+          quiz_type?: string
           attempts_allowed?: number
           chapter_id?: string | null
           content_item_id?: string | null

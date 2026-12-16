@@ -197,7 +197,7 @@ export default async function SubjectPage({ params }: PageProps<"/student/subjec
         </QuadrantCard>
 
         <QuadrantCard k="reading" count={readingItems.length}>
-          {readingItems.length === 0 ? <EmptyState icon={FileText} title="No reading material yet" className="py-8" /> : (
+          {readingItems.length === 0 ? <EmptyState icon={FileText} title="No Electronic Learning Material (ELM) yet" className="py-8" /> : (
             <ul className="space-y-1">
               {readingItems.map((it) => {
                 const ch = (chapters ?? []).find((c) => c.id === it.chapter_id);
@@ -207,7 +207,7 @@ export default async function SubjectPage({ params }: PageProps<"/student/subjec
                       <span className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-lg bg-gold/20 px-1.5 text-[10px] font-bold uppercase text-ink">{it.type === "reading" ? "Notes" : it.type}</span>
                       <div className="min-w-0 flex-1"><div className="truncate font-medium">{it.title}</div><div className="truncate text-[11px] text-muted-foreground">{ch?.title}</div></div>
                       {doneSet.has(it.id) ? <CheckCircle2 className="h-4 w-4 text-green" /> : null}
-                      {it.is_downloadable ? <Pill tone="gold">Downloadable</Pill> : null}
+                      
                     </Link>
                   </li>
                 );

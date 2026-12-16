@@ -29,27 +29,38 @@ async function graphToken(env: JobContext["env"]): Promise<string> {
 /** Create an online meeting on behalf of the service account; faculty is added as co-organizer. */
 async function graphCreateMeeting(env: JobContext["env"], s: SessionRow): Promise<{ meetingId: string; joinUrl: string }> {
   const token = await graphToken(env);
-  const upn = env("MS_SERVICE_ACCOUNT_UPN") ?? "";
+  // onlineMeetings needs the organiser's object ID (GUID) in the URL, not the UPN.
+  const upn = env("MS_SERVICE_ACCOUNT_OBJECT_ID") || env("MS_SERVICE_ACCOUNT_UPN") || "";
   const payload: Record<string, unknown> = {
     subject: s.title ?? s.subjects?.name ?? "Live class",
     startDateTime: s.starts_at,
     endDateTime: s.ends_at,
-    externalId: s.id,
-    recordAutomatically: true,
-    allowedPresenters: "roleIsPresenter",
+    externalId: s.id, // createOrGet: idempotent per LMS session
   };
   if (s.profiles?.email) {
     payload.participants = {
       attendees: [{ upn: s.profiles.email, role: "coorganizer", identity: { user: { displayName: s.profiles.full_name } } }],
     };
   }
-  const res = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(upn)}/onlineMeetings`, {
+  const post = () => fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(upn)}/onlineMeetings/createOrGet`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
     body: JSON.stringify(payload),
   });
+  let res = await post();
+  if (!res.ok && payload.participants) {
+    const text = await res.clone().text();
+    // 6010: faculty email is not a Microsoft 365 user of the tenant → create without the co-organiser.
+    if (/6010|CoOrganizer|Non AAD/i.test(text)) { delete payload.participants; res = await post(); }
+  }
   if (!res.ok) throw new Error(`Graph createMeeting failed: ${res.status} ${await res.text()}`);
   const json = (await res.json()) as { id: string; joinWebUrl: string };
+  // createOrGet ignores meeting options; apply them afterwards (best-effort).
+  await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(upn)}/onlineMeetings/${json.id}`, {
+    method: "PATCH",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ recordAutomatically: true, allowedPresenters: "roleIsPresenter", lobbyBypassSettings: { scope: "organization" } }),
+  }).catch(() => null);
   return { meetingId: json.id, joinUrl: json.joinWebUrl };
 }
 

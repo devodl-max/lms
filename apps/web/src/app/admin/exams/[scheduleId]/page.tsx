@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FileText, Plus, Pencil, Trash2, Ticket, UserCheck, Gavel, ShieldAlert, Eye } from "lucide-react";
+import { FileText, Plus, Pencil, Trash2, Ticket, UserCheck, Gavel, ShieldAlert, Eye, LockKeyhole, Unlock } from "lucide-react";
 import { PageHeader, EmptyState, Table, THead, TBody, TR, TH, TD, StatCard, Section } from "@/components/ui/blocks";
 import { Button } from "@/components/ui/button";
 import { Input, Field, Select, Textarea, Label } from "@/components/ui/input";
@@ -10,7 +10,7 @@ import { fmtDateTime } from "@/lib/utils";
 import type { Tables } from "@/lib/db/types";
 import { adminCtx } from "../../_components/p2-lib";
 import { ActionButton, ActionDialog } from "../../_components/p2-client";
-import { upsertExam, deleteExam, regenerateHallTickets, assignEvaluators, moderateEvaluation } from "../actions";
+import { upsertExam, deleteExam, assignEvaluators, moderateEvaluation, setExamEnabled } from "../actions";
 
 type Subject = { id: string; code: string; name: string };
 type Paper = { id: string; subject_id: string; title: string; set_no: number; total_marks: number | null };
@@ -146,7 +146,7 @@ export default async function SchedulePage({ params }: PageProps<"/admin/exams/[
         <TabsContent value="exams">
           {!exams?.length ? <EmptyState icon={FileText} title="No exams yet" description="Add one exam per subject with its date, duration, paper sets and proctoring settings." /> : (
             <Table>
-              <THead><TR><TH>Subject</TH><TH>Date & time</TH><TH>Duration</TH><TH>Paper sets</TH><TH>Proctoring</TH><TH>Marks</TH><TH className="text-right">Actions</TH></TR></THead>
+              <THead><TR><TH>Subject</TH><TH>Date & time</TH><TH>Duration</TH><TH>Paper sets</TH><TH>Proctoring</TH><TH>Marks</TH><TH>Status</TH><TH className="text-right">Actions</TH></TR></THead>
               <TBody>
                 {exams.map((e) => {
                   const s = subjOf(e.subject_id); const pc = (e.proctoring_config ?? {}) as PConf;
@@ -159,8 +159,10 @@ export default async function SchedulePage({ params }: PageProps<"/admin/exams/[
                       <TD>{(e.paper_ids ?? []).length ? <Badge variant="secondary">{(e.paper_ids ?? []).length} set(s)</Badge> : <Badge variant="destructive">none</Badge>}</TD>
                       <TD><div className="flex flex-wrap gap-1">{on.map((o) => <Badge key={o} variant="success">{o}</Badge>)}<Badge variant="muted">tabs ≤ {pc.tab_switch_limit ?? 3}</Badge></div></TD>
                       <TD>{Number(e.pass_marks)}/{Number(e.max_marks)}</TD>
+                      <TD>{e.enabled ? <Badge variant="success">Enabled</Badge> : <Badge variant="muted">Disabled</Badge>}</TD>
                       <TD className="text-right">
                         <div className="flex justify-end gap-1">
+                          <ActionButton size="sm" variant={e.enabled ? "outline" : "success"} icon={e.enabled ? LockKeyhole : Unlock} confirm={e.enabled ? "Disable this exam? Learners will not be able to enter." : "Enable this exam? Registered learners can enter from 15 minutes before the start time."} action={setExamEnabled.bind(null, scheduleId, e.id, !e.enabled)}>{e.enabled ? "Disable" : "Enable"}</ActionButton>
                           <ActionDialog title="Edit exam" trigger={<Button size="icon-sm" variant="ghost" aria-label="Edit exam"><Pencil /></Button>} action={upsertExam.bind(null, scheduleId, e.id)} wide>
                             <ExamFields subjects={subjects ?? []} papers={(papers ?? []) as Paper[]} exam={e} />
                           </ActionDialog>
@@ -176,18 +178,16 @@ export default async function SchedulePage({ params }: PageProps<"/admin/exams/[
         </TabsContent>
 
         <TabsContent value="registrations">
-          <Section title={`${regs?.length ?? 0} registered students`} actions={<ActionButton variant="outline" icon={Ticket} confirm="Regenerate hall ticket numbers and PDFs for every registration?" action={regenerateHallTickets.bind(null, scheduleId)}>Regenerate hall tickets</ActionButton>}>
+          <Section title={`${regs?.length ?? 0} registered students`}>
             {!regs?.length ? <EmptyState icon={Ticket} title="No registrations" description="Students register from their Exams page during the registration window." /> : (
               <Table>
-                <THead><TR><TH>Student</TH><TH>Enrolment ID</TH><TH>Subject</TH><TH>Hall ticket</TH><TH>PDF</TH><TH>Registered</TH></TR></THead>
+                <THead><TR><TH>Student</TH><TH>Enrolment ID</TH><TH>Subject</TH><TH>Registered</TH></TR></THead>
                 <TBody>
                   {regs.map((r) => (
                     <TR key={r.id}>
                       <TD className="font-medium">{nameOf(r.student_id)}</TD>
                       <TD className="font-mono text-xs">{enrolOf(r.student_id)}</TD>
                       <TD>{subjOf(examOf(r.exam_id)?.subject_id ?? "")?.code}</TD>
-                      <TD className="font-mono text-xs">{r.hall_ticket_no}</TD>
-                      <TD>{r.hall_ticket_pdf_ref ? <Link className="text-xs text-primary hover:underline" href={`/api/admin/certificates/file?bucket=certificates&path=${encodeURIComponent(r.hall_ticket_pdf_ref)}`}>Open</Link> : <span className="text-xs text-muted-foreground">—</span>}</TD>
                       <TD className="text-xs">{fmtDateTime(r.created_at)}</TD>
                     </TR>
                   ))}

@@ -1,17 +1,16 @@
-import { GraduationCap, Mail, Phone, PhoneCall, History, AlertTriangle } from "lucide-react";
+import { GraduationCap, Mail, MessageSquare, History, AlertTriangle } from "lucide-react";
 import type { DirectoryRow } from "@/lib/directory";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader, EmptyState } from "@/components/ui/blocks";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input, Textarea, Field } from "@/components/ui/input";
 import { Avatar } from "@/components/ui/primitives";
 import { fmtDateTime, titleCase } from "@/lib/utils";
 import { getStudentContext } from "../_lib/data";
 import { ChatPanel } from "../_components/chat-panel";
-import { SubmitButton } from "../_components/submit-button";
 import { ReadOnlyBanner, Pill } from "../_components/misc";
-import { requestCall } from "./actions";
+import { messageMentor } from "./message-actions";
+import { mentorRoom } from "@/lib/chat/threads";
 
 export default async function MentorPage() {
   const { user, enrolment, readOnly } = await getStudentContext();
@@ -29,11 +28,11 @@ export default async function MentorPage() {
     supabase.from("directory").select("id, full_name, email, mobile, photo_url").eq("id", ma.mentor_id).maybeSingle().overrideTypes<DirectoryRow | null, { merge: false }>(),
     supabase.from("mentor_interactions").select("*").eq("student_id", user.id).eq("mentor_id", ma.mentor_id).order("occurred_at", { ascending: false }).limit(50),
   ]);
-  const room = `dm:${[user.id, ma.mentor_id].sort().join(":")}`;
+  const room = mentorRoom(user.id, ma.mentor_id);
 
   return (
     <div>
-      <PageHeader title="My mentor" subtitle="Your academic mentor tracks your progress and helps when you are stuck. Message, call or request a slot." icon={GraduationCap} image="/brand/ssu-iconic-building-wide.webp" />
+      <PageHeader title="My mentor" subtitle="Your academic mentor tracks your progress and helps when you are stuck. Send a message; your mentor is notified by email." icon={GraduationCap} image="/brand/ssu-iconic-building-wide.webp" />
       {readOnly ? <ReadOnlyBanner status={enrolment?.status} /> : null}
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4">
@@ -43,27 +42,15 @@ export default async function MentorPage() {
               <div><div className="font-display text-xl font-semibold">{mentor?.full_name}</div><div className="text-xs text-muted-foreground">Mentor since {fmtDateTime(ma.created_at)}</div></div>
               <div className="flex flex-wrap justify-center gap-2">
                 {mentor?.email ? <Button asChild variant="outline" size="sm"><a href={`mailto:${mentor.email}`}><Mail /> Email</a></Button> : null}
-                {mentor?.mobile ? <Button asChild variant="outline" size="sm"><a href={`tel:${mentor.mobile}`}><Phone /> Call</a></Button> : null}
+                {!readOnly ? <Button asChild size="sm"><a href="#mentor-chat"><MessageSquare /> Message</a></Button> : null}
               </div>
             </CardContent>
           </Card>
-          {!readOnly ? (
-            <Card>
-              <CardHeader><CardTitle className="flex items-center gap-2 text-base"><PhoneCall className="h-4 w-4 text-green" /> Request a call</CardTitle><CardDescription>Your mentor will confirm a slot.</CardDescription></CardHeader>
-              <CardContent>
-                <form action={requestCall} className="space-y-3">
-                  <Field label="Preferred time"><Input name="preferred" placeholder="e.g. Weekdays after 7 pm" maxLength={100} /></Field>
-                  <Field label="What do you want to discuss?"><Textarea name="note" rows={3} maxLength={1000} /></Field>
-                  <SubmitButton className="w-full" variant="success"><PhoneCall /> Send request</SubmitButton>
-                </form>
-              </CardContent>
-            </Card>
-          ) : null}
         </div>
         <div className="lg:col-span-2 space-y-4">
-          <ChatPanel room={room} me={{ id: user.id, name: user.full_name, photo: user.photo_url }} title={`Chat with ${mentor?.full_name ?? "mentor"}`} facultyIds={[ma.mentor_id]} readOnly={readOnly} height="h-[460px]" />
+          <div id="mentor-chat" className="scroll-mt-20"><ChatPanel room={room} me={{ id: user.id, name: user.full_name, photo: user.photo_url }} title={`Messages with ${mentor?.full_name ?? "your mentor"}`} facultyIds={[ma.mentor_id]} readOnly={readOnly} height="h-[460px]" sendAction={messageMentor} placeholder="Message your mentor…" emptyText="Write to your mentor. Only you and your mentor can see these messages." /></div>
           <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2 text-base"><History className="h-4 w-4 text-primary" /> Interaction history</CardTitle><CardDescription>Calls, emails, meetings and requests logged by you or your mentor.</CardDescription></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2 text-base"><History className="h-4 w-4 text-primary" /> Interaction history</CardTitle><CardDescription>Meetings, emails and notes logged by your mentor.</CardDescription></CardHeader>
             <CardContent>
               {(interactions ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No interactions logged yet.</p> : (
                 <ol className="relative space-y-3 border-l-2 border-muted pl-4">

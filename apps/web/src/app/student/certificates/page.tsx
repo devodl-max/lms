@@ -23,7 +23,7 @@ export default async function CertificatesPage() {
   if (!enrolment) return <div><PageHeader title="Certificates" icon={Award} /><EmptyState icon={Award} title="No enrolment yet" description="Certificates appear here once issued." /></div>;
   const supabase = await createClient();
   const [{ data: certs }, { data: elig }] = await Promise.all([
-    supabase.from("certificates").select("*").eq("enrolment_id", enrolment.id).order("issued_at", { ascending: false }),
+    supabase.from("certificates").select("*").eq("enrolment_id", enrolment.id).neq("type", "hall_ticket").order("issued_at", { ascending: false }),
     supabase.rpc("check_degree_eligibility", { p_enrolment_id: enrolment.id }),
   ]);
   const eligibility = (elig ?? { eligible: false, checks: {} }) as Eligibility;

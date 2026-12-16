@@ -14,7 +14,7 @@ test.describe("Student learning journey", () => {
     await expect(firstSubject).toBeVisible();
     await firstSubject.click();
     await expect(page).toHaveURL(/\/student\/subjects\/[0-9a-f-]{36}$/);
-    for (const quadrant of [/video lectures/i, /reading material/i, /self-assessment/i, /discussion/i]) {
+    for (const quadrant of [/video lectures/i, /Electronic Learning Material/i, /self-assessment/i, /discussion/i]) {
       await expect(page.getByText(quadrant).first()).toBeVisible();
     }
 

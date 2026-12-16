@@ -19,7 +19,7 @@ export default async function ThreadPage({ params }: PageProps<"/faculty/forums/
   };
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader title={t.title} subtitle={`${data.subject} · ${data.posts.length} replies`} icon={MessageSquare} crumbs={[{ label: "Faculty", href: "/faculty" }, { label: "Forums", href: "/faculty/forums" }, { label: "Thread" }]} />
+      <PageHeader title={t.title} subtitle={`${data.subject} · ${data.posts.length} replies`} icon={MessageSquare} crumbs={[{ label: "Faculty", href: "/faculty" }, { label: "Discussion Forum", href: "/faculty/forums" }, { label: "Thread" }]} />
       <ThreadView data={data} />
     </div>
   );

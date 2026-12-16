@@ -48,7 +48,7 @@ export default async function AboutPage() {
         <div className="ssu-card flex items-center gap-3 p-4"><Phone className="h-5 w-5 text-maroon" /><span className="text-sm">{helpdesk.phone ?? helpdesk.hours ?? "Mon–Sat, 9:00–18:00 IST"}</span></div>
         <div className="ssu-card flex items-center gap-3 p-4"><MapPin className="h-5 w-5 text-maroon" /><span className="text-sm">{ADDRESS}</span></div>
       </div>
-      <div className="mt-6 flex gap-2">{applyHref() ? <Button asChild variant="gold"><Link href={applyHref()!}>Apply now</Link></Button> : <Button asChild variant="gold"><Link href="/login">Student login</Link></Button>}<Button asChild variant="outline"><Link href="/help">Help centre</Link></Button></div>
+      <div className="mt-6 flex gap-2">{applyHref() ? <Button asChild variant="gold"><Link href={applyHref()!}>Apply now</Link></Button> : <Button asChild variant="gold"><Link href="/login">Login</Link></Button>}<Button asChild variant="outline"><Link href="/help">Help centre</Link></Button></div>
     </PublicShell>
   );
 }

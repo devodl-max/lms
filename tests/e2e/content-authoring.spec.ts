@@ -38,8 +38,12 @@ test("admin adds a text note and a live class to a chapter from the programme bu
 
   await page.getByRole("button", { name: /^Live class$/ }).click();
   await page.getByLabel("Title").fill(`Live class Test${tag}`);
+  // Schedule it for the learner's own batch (the batch list is newest-first).
+  const [mine] = await withDb((q) => q(`select b.intake_label from enrolments e join batches b on b.id = e.batch_id join profiles p on p.id = e.student_id where p.email = $1 limit 1`, [USERS.student]));
+  await page.getByRole("dialog").getByLabel("Batch").selectOption({ label: `MBA ${mine.intake_label}` });
   await page.getByRole("button", { name: /^Schedule$/ }).click();
-  await expect(page.getByTestId("chapter-live-classes")).toContainText(`Live class Test${tag}`);
+  // Real Teams (ADAPTER_MEETINGS=graph) creates the meeting in the same request: allow for the Graph round trips.
+  await expect(page.getByTestId("chapter-live-classes")).toContainText(`Live class Test${tag}`, { timeout: 45_000 });
   const s = await withDb(async (q) => (await q(`select chapter_id, join_url, status from sessions where title = $1`, [`Live class Test${tag}`]))[0]);
   expect(s).toMatchObject({ chapter_id: ids.chapter, status: "scheduled" });
   expect(s.join_url).toMatch(/^https:\/\//);

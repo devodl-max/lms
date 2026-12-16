@@ -107,11 +107,11 @@ export async function syncAttendanceJob(ctx: JobContext, opts: { limit?: number 
           rowsWritten += part.length;
         }
         let recording = s.recording_url;
+        const realMeeting = !!(ctx.hooks?.getRecording && s.teams_meeting_id && !s.teams_meeting_id.startsWith("mock-"));
         if (!recording) {
-          if (ctx.hooks?.getRecording && s.teams_meeting_id && !s.teams_meeting_id.startsWith("mock-")) {
-            recording = (await ctx.hooks.getRecording(s.teams_meeting_id)).url ?? null;
-          }
-          if (!recording) recording = `https://mock-recordings.ssu-online.local/sessions/${s.id}.mp4`;
+          if (realMeeting) recording = (await ctx.hooks!.getRecording!(s.teams_meeting_id!).catch(() => ({ url: undefined }))).url ?? null;
+          // Real Teams recordings can take hours to process; leave it empty and the catch-up below retries daily.
+          else recording = `https://mock-recordings.ssu-online.local/sessions/${s.id}.mp4`;
         }
         const { error: sErr } = await ctx.db
           .from("sessions")
@@ -124,6 +124,24 @@ export async function syncAttendanceJob(ctx: JobContext, opts: { limit?: number 
         failures.push(`${s.id}: ${String(e)}`);
       }
     }
-    return { scanned: sessions.length, synced, attendance_rows: rowsWritten, failed: failures.length, failures: failures.slice(0, 10) };
+    // Recording catch-up: finished Teams classes from the last 30 days that still have no recording
+    // (also covers classes whose attendance report failed, e.g. before OnlineMeetingArtifact.Read.All is granted).
+    let recordingsFound = 0;
+    if (ctx.hooks?.getRecording) {
+      const { data: pending } = await ctx.db
+        .from("sessions")
+        .select("id, teams_meeting_id")
+        .is("recording_url", null)
+        .not("teams_meeting_id", "is", null)
+        .lte("ends_at", now.toISOString())
+        .gte("ends_at", addMs(now, -30 * 24 * 60 * MIN).toISOString())
+        .limit(200);
+      for (const p of (pending ?? []) as { id: string; teams_meeting_id: string }[]) {
+        if (p.teams_meeting_id.startsWith("mock-")) continue;
+        const url = (await ctx.hooks.getRecording(p.teams_meeting_id).catch(() => ({ url: undefined }))).url;
+        if (url) { await ctx.db.from("sessions").update({ recording_url: url }).eq("id", p.id); recordingsFound++; }
+      }
+    }
+    return { scanned: sessions.length, synced, attendance_rows: rowsWritten, recordings_found: recordingsFound, failed: failures.length, failures: failures.slice(0, 10) };
   });
 }

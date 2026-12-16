@@ -6,7 +6,7 @@ export const REVIEW_CHECKLIST = [
   "Primary and backup video URLs set",
   "Self-assessment quiz per chapter",
   "Assignment rubrics published",
-  "Reading material current (≤ 3 years)",
+  "Electronic Learning Material (ELM) current (≤ 3 years)",
   "Student feedback reviewed and actioned",
   "Accessibility: transcripts / captions available",
   "Question bank size ≥ 3× paper requirement",

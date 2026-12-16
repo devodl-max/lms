@@ -24,6 +24,7 @@ export async function loadBuilderData(quizId?: string, subjectsOverride?: { id: 
     mode: rules.mode ?? ((q.question_ids ?? []).length ? "explicit" : "rules"),
     selection_rules: { count: rules.count ?? 5, difficulty: { easy: rules.difficulty?.easy ?? 0, medium: rules.difficulty?.medium ?? 0, hard: rules.difficulty?.hard ?? 0 }, chapter_ids: rules.chapter_ids ?? [] },
     question_ids: q.question_ids ?? [], randomise: q.randomise, attempts_allowed: q.attempts_allowed, pass_percent: Number(q.pass_percent), time_limit_minutes: q.time_limit_minutes,
+    quiz_type: (q.quiz_type === "term" || q.quiz_type === "practice" ? q.quiz_type : "chapter_end") as QuizInput["quiz_type"],
     is_embedded_in_video: q.is_embedded_in_video, content_item_id: q.content_item_id, video_timestamp: q.video_timestamp, published: q.published,
   } satisfies Partial<QuizInput> & { id: string } : null;
   return {

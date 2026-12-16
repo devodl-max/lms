@@ -22,7 +22,7 @@ export default async function Landing() {
   const founderIntro = founder?.body_md?.split(/\n\s*\n/)[0] ?? "";
 
   const why = [
-    { icon: PlayCircle, title: "Four-quadrant learning", text: "Video lectures, reading material, self-assessment and discussion in every subject." },
+    { icon: PlayCircle, title: "Four-quadrant learning", text: "Video lectures, Electronic Learning Material (ELM), self-assessment and discussion in every subject." },
     { icon: Video, title: "Live classes", text: "Join on Microsoft Teams with one tap; recordings stay available." },
     { icon: Users, title: "A mentor for you", text: "Personal mentor, never more than 250 learners each." },
     { icon: ShieldCheck, title: "UGC-compliant degree", text: "Proctored exams and QR-verifiable certificates." },
@@ -40,7 +40,7 @@ export default async function Landing() {
             <Link href="/help" className="hover:text-primary">Help</Link>
           </nav>
           <div className="flex items-center gap-2">
-            <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex"><Link href="/login">Student login</Link></Button>
+            <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex"><Link href="/login">Login</Link></Button>
             {applyHref() ? <Button asChild variant="gold" size="sm"><Link href={applyHref()!}>Apply now</Link></Button> : <Button asChild variant="gold" size="sm" className="sm:hidden"><Link href="/login">Sign in</Link></Button>}
           </div>
         </div>
@@ -56,7 +56,7 @@ export default async function Landing() {
             <p className="mt-4 max-w-lg text-white/85">Live classes, mentors who know you by name and secure online exams — from one simple portal.</p>
             <div className="mt-7 flex flex-wrap gap-3">
               {applyHref() ? <Button asChild size="lg" variant="gold"><Link href={applyHref()!}>Apply now <ArrowRight /></Link></Button> : null}
-              <Button asChild size="lg" variant={applyHref() ? "outline" : "gold"} className={applyHref() ? "border-white/50 bg-white/10 text-white hover:bg-white/20" : undefined}><Link href="/login">Student login <ArrowRight /></Link></Button>
+              <Button asChild size="lg" variant={applyHref() ? "outline" : "gold"} className={applyHref() ? "border-white/50 bg-white/10 text-white hover:bg-white/20" : undefined}><Link href="/login">Login <ArrowRight /></Link></Button>
             </div>
           </div>
           <div className="relative mx-auto w-full max-w-sm md:max-w-none">
@@ -173,7 +173,7 @@ export default async function Landing() {
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 py-10 md:flex-row md:items-center">
           <Logo variant="light" size={48} tagline={tagline} />
           <nav className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/85" aria-label="Footer">
-            <Link href="/about">About</Link><Link href="/verify">Verify certificate</Link>{ADMISSIONS_ENABLED ? <Link href="/apply/status">Track application</Link> : <Link href="/login">Student login</Link>}<Link href="/privacy">Privacy</Link><Link href="/policies">Policies</Link><Link href="/status">Status</Link>
+            <Link href="/about">About</Link><Link href="/verify">Verify certificate</Link>{ADMISSIONS_ENABLED ? <Link href="/apply/status">Track application</Link> : <Link href="/login">Login</Link>}<Link href="/privacy">Privacy</Link><Link href="/policies">Policies</Link><Link href="/status">Status</Link>
           </nav>
         </div>
         <div className="border-t border-white/10 py-4 text-center text-xs text-white/70">© {new Date().getFullYear()} Sri Sri University · Centre for Distance &amp; Online Education</div>

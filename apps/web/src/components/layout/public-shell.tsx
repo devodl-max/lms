@@ -62,7 +62,7 @@ export async function PublicShell({ children, user, wide, className }: { childre
           <div className="text-sm">
             <div className="mb-2 font-semibold text-gold-light">Quick links</div>
             <ul className="space-y-1 text-white/80">
-              {apply ? <li><Link href={apply}>Apply online</Link></li> : <li><Link href="/login">Student login</Link></li>}
+              {apply ? <li><Link href={apply}>Apply online</Link></li> : <li><Link href="/login">Login</Link></li>}
               <li><Link href="/about/founder">Our founder</Link></li>
               {ADMISSIONS_ENABLED ? <li><Link href="/apply/status">Track application</Link></li> : <li><Link href="/forgot-password">Forgot password</Link></li>}
               <li><Link href="/help">Help &amp; study flow</Link></li>

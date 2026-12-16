@@ -7,6 +7,7 @@ import { PageHeader, StatCard, LinkButton } from "@/components/ui/blocks";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { fmtDateTime } from "@/lib/utils";
+import { recordingHref } from "@/lib/content/recording";
 import { ChatBox } from "./chat-box";
 
 export default async function SessionDetailPage({ params }: PageProps<"/faculty/sessions/[sessionId]">) {
@@ -30,7 +31,7 @@ export default async function SessionDetailPage({ params }: PageProps<"/faculty/
         <StatCard label="Provider" value={<span className="text-base">{s.provider}</span>} icon={Video} tone="muted" />
         <StatCard label="Attendance" value={`${present ?? 0} / ${total ?? 0}`} icon={ClipboardCheck} tone="green" />
         <StatCard label="Chat messages" value={chat?.length ?? 0} icon={MessageSquare} tone="gold" />
-        <StatCard label="Recording" value={s.recording_url ? <Link href={s.recording_url} target="_blank" className="text-base text-primary underline">Watch</Link> : <span className="text-base text-muted-foreground">none</span>} icon={Video} />
+        <StatCard label="Recording" value={s.recording_url ? <Link href={recordingHref(s.id, s.recording_url)!} target="_blank" className="text-base text-primary underline">Watch</Link> : <span className="text-base text-muted-foreground">none</span>} icon={Video} />
       </div>
       <ChatBox sessionId={s.id} me={user.id} live={live} initial={(chat ?? []).map((c) => ({ id: c.id, message: c.message, created_at: c.created_at, user_id: c.user_id, name: c.user?.full_name ?? "User", staff: (c.user?.roles ?? []).some((r) => r !== "student" && r !== "applicant") }))} />
     </div>

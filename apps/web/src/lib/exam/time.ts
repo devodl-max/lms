@@ -4,7 +4,8 @@ import { addMinutes, isAfter, isBefore, min as minDate } from "date-fns";
 /** Students may enter the pre-exam checks this many minutes before `starts_at`. */
 export const ENTER_BEFORE_MINUTES = 15;
 
-export type ExamWindow = { starts_at: string; ends_at: string; duration_minutes: number; grace_minutes: number | null };
+/** `enabled`: the admin switch; an exam opens only when it is true (undefined = legacy callers, treated as enabled). */
+export type ExamWindow = { starts_at: string; ends_at: string; duration_minutes: number; grace_minutes: number | null; enabled?: boolean | null };
 
 export function examOpensAt(exam: ExamWindow) {
   return addMinutes(new Date(exam.starts_at), -ENTER_BEFORE_MINUTES);
@@ -15,6 +16,7 @@ export function examClosesAt(exam: ExamWindow) {
 
 /** Can a student open the checks / room right now (ignores attempt status)? */
 export function isEntryOpen(exam: ExamWindow, now = new Date()) {
+  if (exam.enabled === false) return false;
   return !isBefore(now, examOpensAt(exam)) && !isAfter(now, examClosesAt(exam));
 }
 
@@ -35,8 +37,9 @@ export function canStillWrite(exam: ExamWindow, startedAt: string | null | undef
   return now.getTime() <= attemptEndsAt(exam, startedAt).getTime() + slackSeconds * 1000;
 }
 
-export type EntryState = "upcoming" | "open" | "closed";
+export type EntryState = "upcoming" | "open" | "closed" | "disabled";
 export function entryState(exam: ExamWindow, now = new Date()): EntryState {
+  if (exam.enabled === false && !isAfter(now, examClosesAt(exam))) return "disabled";
   if (isBefore(now, examOpensAt(exam))) return "upcoming";
   if (isAfter(now, examClosesAt(exam))) return "closed";
   return "open";

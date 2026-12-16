@@ -20,7 +20,7 @@ export function ReadOnlyBanner({ status }: { status?: string | null }) {
 export type QuadrantKey = "video" | "reading" | "assessment" | "discussion";
 export const QUADRANTS: Record<QuadrantKey, { title: string; icon: LucideIcon; color: string; bg: string; border: string; text: string }> = {
   video: { title: "Video lectures", icon: Video, color: "bg-primary", bg: "bg-primary/5", border: "border-primary/30", text: "text-primary" },
-  reading: { title: "Reading material", icon: BookOpen, color: "bg-gold", bg: "bg-gold/10", border: "border-gold/40", text: "text-ink" },
+  reading: { title: "Electronic Learning Material (ELM)", icon: BookOpen, color: "bg-gold", bg: "bg-gold/10", border: "border-gold/40", text: "text-ink" },
   assessment: { title: "Self-assessment", icon: ListChecks, color: "bg-green", bg: "bg-green/5", border: "border-green/30", text: "text-green" },
   discussion: { title: "Discussion", icon: MessageSquare, color: "bg-maroon-light", bg: "bg-sand", border: "border-maroon-light/30", text: "text-maroon-dark" },
 };

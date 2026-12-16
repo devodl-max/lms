@@ -6,7 +6,7 @@ test.describe("Public pages", () => {
     await page.goto("/");
     await expect(page).toHaveTitle(/SSU Online/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/Sri Sri University/);
-    await expect(page.getByRole("link", { name: /student login/i }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /^login$/i }).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Why SSU Online" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Programmes offered" })).toBeVisible();
     await expectNoServerError(page);

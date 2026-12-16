@@ -33,7 +33,7 @@ export async function saveNumbers(fd: FormData): Promise<ActionResult> {
   const results = await Promise.all([
     save("mentor_cap", d.mentor_cap), save("join_button_lead_minutes", d.join_button_lead_minutes), save("inactive_days_threshold", d.inactive_days_threshold),
     save("session_limits", { max_sessions: d.max_sessions, idle_minutes: d.idle_minutes }), save("concurrent_users", { design: d.design, tested: d.tested }),
-    save("download_default", d.download_default === "on"), save("social_share", d.social_share === "on"), save("re_evaluation_window_days", d.re_evaluation_window_days),
+    save("download_default", false), save("social_share", d.social_share === "on"), save("re_evaluation_window_days", d.re_evaluation_window_days),
   ]);
   const bad = results.find((r) => !r.ok);
   return bad ?? ok("Platform limits saved");

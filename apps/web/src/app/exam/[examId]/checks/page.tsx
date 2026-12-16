@@ -24,8 +24,8 @@ export default async function ChecksPage({ params }: { params: Promise<{ examId:
       <div className="mx-auto max-w-xl p-6">
         <EmptyState
           icon={state === "upcoming" ? CalendarClock : LockKeyhole}
-          title={state === "upcoming" ? "The exam room is not open yet" : "This exam window has closed"}
-          description={state === "upcoming" ? `${examTitle(exam)} opens for checks at ${fmtDateTime(examOpensAt(exam))} (exam starts ${fmtDateTime(exam.starts_at)}).` : `${examTitle(exam)} ended at ${fmtDateTime(exam.ends_at)} (grace ${exam.grace_minutes ?? 0} min).`}
+          title={state === "disabled" ? "This exam has not been enabled yet" : state === "upcoming" ? "The exam room is not open yet" : "This exam window has closed"}
+          description={state === "disabled" ? `${examTitle(exam)} opens only after the examination cell enables it. Check again at the scheduled time.` : state === "upcoming" ? `${examTitle(exam)} opens for checks at ${fmtDateTime(examOpensAt(exam))} (exam starts ${fmtDateTime(exam.starts_at)}).` : `${examTitle(exam)} ended at ${fmtDateTime(exam.ends_at)} (grace ${exam.grace_minutes ?? 0} min).`}
           action={<LinkButton href="/student/exams" variant="outline">Back to my exams</LinkButton>}
         />
       </div>

@@ -697,7 +697,7 @@ async function seedExamCycle() {
   const pres = await insertMany(db, 'papers', ['subject_id', 'title', 'generation_rules', 'question_ids', 'set_no', 'total_marks', 'created_by', 'locked', 'created_at'], papers, { returning: ['id'] });
   // exams: one per day from 22 June
   const exams = codes.map((code, i) => ({ exam_schedule_id: sched.id, subject_id: SUBJ[code].id, starts_at: ist(ymd(addDays(ist('2026-06-22'), i)), '10:00'), ends_at: ist(ymd(addDays(ist('2026-06-22'), i)), '12:00'), duration_minutes: 120, paper_id: pres[i].id, paper_ids: [pres[i].id], max_marks: 70, pass_marks: 28, created_at: ist('2026-05-10'), _code: code }));
-  const eres = await insertMany(db, 'exams', ['exam_schedule_id', 'subject_id', 'starts_at', 'ends_at', 'duration_minutes', 'paper_id', 'paper_ids', 'max_marks', 'pass_marks', 'created_at'], exams, { returning: ['id'] });
+  const eres = await insertMany(db, 'exams', ['exam_schedule_id', 'subject_id', 'starts_at', 'ends_at', 'duration_minutes', 'paper_id', 'paper_ids', 'max_marks', 'pass_marks', 'created_at', 'enabled'], exams.map((e) => ({ ...e, enabled: true })), { returning: ['id'] });
   // registrations
   const regs = [];
   JAN_MBA.forEach((s, si) => eres.forEach((e) => regs.push({ exam_id: e.id, student_id: U[s.key], hall_ticket_no: `HT/2026/MBA/${String(si + 1).padStart(4, '0')}`, hall_ticket_pdf_ref: `certificates/${U[s.key]}/hall-ticket-2026-06.pdf`, created_at: ist('2026-06-01', '11:00') })));

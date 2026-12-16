@@ -12,14 +12,14 @@ const BEFORE: Node[] = [
 ];
 const QUADRANTS: Node[] = [
   { label: "Video lectures", icon: PlayCircle, hint: "Chapter-wise, with in-video quizzes" },
-  { label: "Reading material", icon: BookOpen, hint: "PDF / notes / e-content" },
+  { label: "Electronic Learning Material (ELM)", icon: BookOpen, hint: "Notes and e-content, read in the portal" },
   { label: "Self-assessment", icon: ClipboardList, hint: "Quizzes & assignments" },
   { label: "Discussion", icon: MessageSquare, hint: "Forums, groups, chat" },
 ];
 const AFTER: Node[] = [
   { label: "Live classes", icon: Video, hint: "Teams, attendance auto-tracked" },
   { label: "Quizzes & assignments", icon: ListChecks, hint: "Internal marks (30%)" },
-  { label: "Exam registration", icon: CalendarCheck, hint: "Hall ticket, slot" },
+  { label: "Exam registration", icon: CalendarCheck, hint: "Register, slot" },
   { label: "Proctored exam", icon: Eye, hint: "AI + eye tracking, 5-yr retention" },
   { label: "Results", icon: Award, hint: "Grades, marksheet PDF", tone: "gold" },
   { label: "Promotion", icon: TrendingUp, hint: "Next semester / backlog" },

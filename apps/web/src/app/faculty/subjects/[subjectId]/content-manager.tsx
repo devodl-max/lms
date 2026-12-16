@@ -44,6 +44,7 @@ export function ContentManager({ data }: { data: CMData }) {
   const [itemDlg, setItemDlg] = React.useState<{ open: boolean; item?: CMItem }>({ open: false });
   const [versionsFor, setVersionsFor] = React.useState<CMItem | null>(null);
   const [checkpointFor, setCheckpointFor] = React.useState<CMItem | null>(null);
+  const [editCp, setEditCp] = React.useState<string | null>(null);
   const [unlockOpen, setUnlockOpen] = React.useState(false);
   const [liveOpen, setLiveOpen] = React.useState(false);
   const liveForChapter = (data.liveClasses ?? []).filter((l) => l.chapter_id === chapter?.id);
@@ -147,7 +148,7 @@ export function ContentManager({ data }: { data: CMData }) {
                             <Badge variant="muted">{it.type}</Badge>
                             <Badge variant="outline">v{it.version}</Badge>
                             {it.published_at ? <Badge variant="success"><CheckCircle2 className="h-3 w-3" /> Published</Badge> : <Badge variant="gold">Draft</Badge>}
-                            {it.is_downloadable ? <Badge variant="outline"><Download className="h-3 w-3" /> Downloadable</Badge> : null}
+                            
                             {cps.length ? <Badge variant="default"><ListChecks className="h-3 w-3" /> {cps.length} checkpoint{cps.length > 1 ? "s" : ""}</Badge> : null}
                           </div>
                           <div className="mt-1 truncate text-xs text-muted-foreground">
@@ -158,7 +159,7 @@ export function ContentManager({ data }: { data: CMData }) {
                           </div>
                           {cps.length ? (
                             <div className="mt-2 flex flex-wrap gap-1">
-                              {cps.map((q) => <span key={q.id} className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">{fmtT(q.video_timestamp)} · {q.title} <button aria-label="Remove checkpoint" onClick={() => run(A.deleteCheckpoint({ id: q.id, subject_id: subject.id }), "Checkpoint removed")} className="hover:text-destructive">×</button></span>)}
+                              {cps.map((q) => <span key={q.id} className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">{fmtT(q.video_timestamp)} · {q.title} <button aria-label="Edit checkpoint" onClick={() => setEditCp(q.id)} className="font-semibold underline">Edit</button> <button aria-label="Remove checkpoint" onClick={() => run(A.deleteCheckpoint({ id: q.id, subject_id: subject.id }), "Checkpoint removed")} className="hover:text-destructive">×</button></span>)}
                             </div>
                           ) : null}
                         </div>
@@ -194,6 +195,7 @@ export function ContentManager({ data }: { data: CMData }) {
       {chapter ? <ContentDialog state={itemDlg} onClose={() => setItemDlg({ open: false })} subjectId={subject.id} chapter={chapter} downloadDefault={!!data.downloadDefault} /> : null}
       <VersionsDialog item={versionsFor} onClose={() => setVersionsFor(null)} />
       {chapter ? <CheckpointDialog item={checkpointFor} chapter={chapter} questions={data.questions} onClose={() => setCheckpointFor(null)} /> : null}
+      <EditCheckpointDialog id={editCp} subjectId={subject.id} onClose={() => setEditCp(null)} />
       {chapter ? <UnlockDialog open={unlockOpen} chapter={chapter} students={data.students} onClose={() => setUnlockOpen(false)} /> : null}
       {chapter ? <LiveClassDialog open={liveOpen} onClose={() => setLiveOpen(false)} subjectId={subject.id} chapter={chapter} batchSemesters={data.batchSemesters ?? []} /> : null}
     </div>
@@ -323,10 +325,7 @@ function ContentDialog({ state, onClose, subjectId, chapter, downloadDefault = f
                 <Button type="button" variant="outline" onClick={suggest} aria-label="Auto-suggest name"><Wand2 /> Suggest</Button>
               </div>
             </Field>
-            <div className="flex items-center gap-3 rounded-lg border p-3">
-              <Switch checked={f.is_downloadable} onCheckedChange={(v) => setF({ ...f, is_downloadable: v })} id="dl" />
-              <label htmlFor="dl" className="text-sm"><span className="font-medium">Downloadable</span> <span className="text-muted-foreground">— students may save the file offline</span></label>
-            </div>
+            <p className="rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">Learners read and watch material inside the portal only; downloads are disabled for every item (video transcripts excepted). Upload readable material as PDF. Google Drive links are streamed without revealing the link.</p>
             {f.type === "reading" ? (
               <Field label="Text (shown to students on the chapter page)" hint="Markdown supported: # heading, **bold**, - lists, [link](https://…). A text note can be published without a file.">
                 <Textarea rows={12} value={f.transcript} onChange={(e) => setF({ ...f, transcript: e.target.value })} placeholder={"# Key ideas\n\nWrite the lesson text here…"} />
@@ -426,6 +425,48 @@ function CheckpointDialog({ item, chapter, questions, onClose }: { item: CMItem 
           ))}
         </div>
         <Button loading={pending} disabled={sel.length === 0} onClick={() => run(A.createCheckpoint({ content_item_id: item!.id, title: f.title, video_timestamp: f.t, question_ids: sel, pass_percent: f.pass }), "Checkpoint added", onClose)}>Add checkpoint ({sel.length})</Button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/* ---------------- Edit checkpoint (time + default question) ---------------- */
+function EditCheckpointDialog({ id, subjectId, onClose }: { id: string | null; subjectId: string; onClose: () => void }) {
+  const { pending, run } = useAction();
+  const [d, setD] = React.useState<A.CheckpointDetail | null>(null);
+  const [err, setErr] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    setD(null); setErr(null);
+    if (id) void A.getCheckpoint({ id }).then((r) => (r.ok && r.data ? setD(r.data) : setErr(r.ok ? "Not found" : r.error)));
+  }, [id]);
+  const q = d?.question ?? null;
+  const setQ = (patch: Partial<NonNullable<A.CheckpointDetail["question"]>>) => d && q && setD({ ...d, question: { ...q, ...patch } });
+  return (
+    <Dialog open={!!id} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent wide title="Edit in-video checkpoint" description="The video pauses at this time and shows the question. New videos get a default checkpoint; change it here.">
+        {err ? <p className="text-sm text-destructive">{err}</p> : !d ? <p className="text-sm text-muted-foreground">Loading…</p> : (
+          <div className="space-y-3">
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Field label="Title"><Input value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} /></Field>
+              <Field label="Pause at (mm:ss)" hint={`${d.video_timestamp} s`}><Input value={fmtT(d.video_timestamp)} onChange={(e) => { const [m, sec] = e.target.value.split(":").map(Number); if (!Number.isNaN(m)) setD({ ...d, video_timestamp: (m || 0) * 60 + (sec || 0) }); }} /></Field>
+              <Field label="Pass %" hint="0 = reflection only"><Input type="number" min={0} max={100} value={d.pass_percent} onChange={(e) => setD({ ...d, pass_percent: Number(e.target.value) })} /></Field>
+            </div>
+            {q ? (
+              <div className="space-y-2 rounded-lg border p-3">
+                <Field label="Question"><Textarea rows={2} value={q.text} onChange={(e) => setQ({ text: e.target.value })} /></Field>
+                {q.options.map((o, i) => (
+                  <div key={o.id} className="flex items-center gap-2">
+                    <input type="radio" name="cp-correct" aria-label={`Option ${o.id} is correct`} checked={q.correct === o.id} onChange={() => setQ({ correct: o.id })} />
+                    <span className="w-5 text-xs font-bold uppercase">{o.id}</span>
+                    <Input value={o.text} onChange={(e) => setQ({ options: q.options.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)) })} />
+                  </div>
+                ))}
+                <p className="text-xs text-muted-foreground">Select the radio button next to the correct option.</p>
+              </div>
+            ) : <p className="text-sm text-muted-foreground">This checkpoint uses questions from the question bank; edit them in Question Bank.</p>}
+            <Button loading={pending} onClick={() => run(A.updateCheckpoint({ id: d.id, subject_id: subjectId, title: d.title, video_timestamp: d.video_timestamp, pass_percent: d.pass_percent, question: q }), "Checkpoint saved", onClose)}>Save checkpoint</Button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

@@ -15,7 +15,7 @@ export async function loadContentManager(subject: SubjectInfo, batchId: string |
   const [{ data: modules }, { data: questions }, { data: bss }] = await Promise.all([
     supabase.from("modules").select("id, title, description, order, chapters(id, title, order, prerequisite_chapter_id, unlock_rule, estimated_hours, content_items(id, type, title, order, primary_url, backup_url, file_ref, version, is_downloadable, published_at, duration_seconds, transcript, video_index, deleted_at, updated_at))").eq("subject_id", subject.id).order("order"),
     supabase.from("question_bank").select("id, type, chapter_id, difficulty, body").eq("subject_id", subject.id).is("deleted_at", null).order("created_at", { ascending: false }).limit(500),
-    admin.from("batch_semesters").select("id, batch:batches(intake_label, status)").eq("semester_id", subject.semester_id),
+    admin.from("batch_semesters").select("id, start_date, batch:batches(intake_label, status)").eq("semester_id", subject.semester_id).order("start_date", { ascending: false }),
   ]);
   const chapterIds = (modules ?? []).flatMap((m) => m.chapters.map((c) => c.id));
   const [{ data: checkpoints }, { data: students }, { data: live }] = await Promise.all([

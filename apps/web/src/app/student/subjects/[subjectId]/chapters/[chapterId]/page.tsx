@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Video, Lock, PlayCircle, FileText, ExternalLink, ListChecks, ArrowRight, ArrowLeft, Flag, CheckCircle2, BookOpen, Unlock, Headphones } from "lucide-react";
+import { Video, Lock, PlayCircle, FileText, ExternalLink, ListChecks, ArrowRight, ArrowLeft, Flag, CheckCircle2, BookOpen, Unlock, Headphones, Download, MessageSquare } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { logActivity } from "@/lib/auth";
 import { PageHeader, EmptyState, LinkButton } from "@/components/ui/blocks";
@@ -12,12 +12,16 @@ import { renderMarkdown } from "@/lib/markdown";
 import { getStudentContext, subjectFacultyIds, asArray } from "../../../../_lib/data";
 import { VideoPlayer, type Checkpoint, type VideoIndexEntry } from "@/components/player/video-player";
 import { ChatPanel } from "../../../../_components/chat-panel";
-import { FeedbackWidget, DownloadButton } from "../../../../_components/feedback-widget";
 import { SubmitButton } from "../../../../_components/submit-button";
 import { MarkDone } from "../../../../_components/mark-done";
 import { JoinButton } from "../../../../_components/join-button";
 import { ReadOnlyBanner, Pill, QUADRANTS } from "../../../../_components/misc";
 import { requestUnlock, reportProblem, embeddedQuizQuestions } from "../../../actions";
+import { sendDoubt } from "../../../doubt-actions";
+import { ProtectedPdfViewer, ReadInPortal } from "@/components/protected-pdf-viewer";
+import { mediaUrl, proxiedSource, isDriveUrl } from "@/lib/content/media";
+import { recordingHref } from "@/lib/content/recording";
+import { doubtRoom } from "@/lib/chat/threads";
 
 const UNLOCK_TEXT: Record<string, string> = {
   prev_quiz_passed: "Pass the end-of-chapter quiz of the previous chapter (or complete its content when it has no quiz).",
@@ -81,11 +85,10 @@ export default async function ChapterPage({ params, searchParams }: PageProps<"/
     );
   }
 
-  const [{ data: items }, { data: progress }, { data: feedback }, { data: quizzes }] = await Promise.all([
+  const [{ data: items }, { data: progress }, { data: quizzes }] = await Promise.all([
     supabase.from("content_items").select("*").eq("chapter_id", chapterId).not("published_at", "is", null).order("order"),
     supabase.from("content_progress").select("content_item_id, completed, last_position, watch_seconds").eq("student_id", user.id),
-    supabase.from("content_feedback").select("content_item_id, reaction, rating, comment").eq("student_id", user.id),
-    supabase.from("quizzes").select("id, title, attempts_allowed, pass_percent, time_limit_minutes, is_embedded_in_video, video_timestamp, content_item_id").eq("chapter_id", chapterId).eq("published", true),
+    supabase.from("quizzes").select("id, title, attempts_allowed, pass_percent, time_limit_minutes, is_embedded_in_video, video_timestamp, content_item_id, quiz_type").eq("chapter_id", chapterId).eq("published", true),
   ]);
   const videos = (items ?? []).filter((i) => i.type === "video");
   const selectedId = typeof sp.item === "string" ? sp.item : undefined;
@@ -93,26 +96,18 @@ export default async function ChapterPage({ params, searchParams }: PageProps<"/
   const files = (items ?? []).filter((i) => ["pdf", "doc", "ppt", "link", "scorm", "xapi", "audio"].includes(i.type));
   const readings = (items ?? []).filter((i) => i.type === "reading");
   const progMap = new Map((progress ?? []).map((p) => [p.content_item_id, p] as const));
-  const fbMap = new Map((feedback ?? []).map((f) => [f.content_item_id, f] as const));
-  const endQuizzes = (quizzes ?? []).filter((q) => !q.is_embedded_in_video);
+  const endQuizzes = (quizzes ?? []).filter((q) => !q.is_embedded_in_video && q.quiz_type === "chapter_end");
+  const practiceQuizzes = (quizzes ?? []).filter((q) => !q.is_embedded_in_video && q.quiz_type !== "chapter_end");
   const chapterItems = items ?? [];
   const chapterDoneCount = chapterItems.filter((i) => progMap.get(i.id)?.completed).length;
   const embedded = (quizzes ?? []).filter((q) => q.is_embedded_in_video && (!q.content_item_id || q.content_item_id === video?.id) && q.video_timestamp !== null);
   const { data: attempts } = endQuizzes.length ? await supabase.from("quiz_attempts").select("quiz_id, passed, score, max_score").eq("student_id", user.id).in("quiz_id", endQuizzes.map((q) => q.id)).not("submitted_at", "is", null) : { data: [] as never[] };
   const facultyIds = await subjectFacultyIds(subjectId, enrolment?.batch_id);
 
-  // signed URLs for files in the private `content` bucket (students have read policy); external links as-is
-  const fileLinks = await Promise.all(
-    files.map(async (f) => {
-      let href = f.primary_url ?? null;
-      if (f.file_ref) {
-        const { data } = await supabase.storage.from("content").createSignedUrl(f.file_ref, 3600);
-        href = data?.signedUrl ?? href;
-      }
-      return [f.id, href] as const;
-    }),
-  );
-  const linkMap = new Map(fileLinks);
+  // No-download policy: files are read in the portal through /api/content/media/<id>; their source link is never sent.
+  const watermark = `${user.full_name} · ${user.email ?? ""} · ${new Date().toLocaleDateString("en-IN")}`;
+  const videoSrc = video ? (proxiedSource(video) ? mediaUrl(video.id) : video.primary_url) : null;
+  const backupSrc = video?.backup_url && !isDriveUrl(video.backup_url) ? video.backup_url : null;
 
   // in-video checkpoints with questions (service role; answers stripped)
   const cpQuestions = await embeddedQuizQuestions(embedded.map((q) => q.id));
@@ -164,7 +159,7 @@ export default async function ChapterPage({ params, searchParams }: PageProps<"/
               {liveClasses.map((l) => (
                 <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm">
                   <div><div className="font-medium">{l.title}</div><div className="text-xs text-muted-foreground">{new Date(l.starts_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })} IST · {Math.round((Date.parse(l.ends_at) - Date.parse(l.starts_at)) / 60000)} min</div></div>
-                  <JoinButton startsAt={l.starts_at} endsAt={l.ends_at} joinUrl={l.join_url} audioOnly={l.audio_only} recordingUrl={l.recording_url} status={l.status} />
+                  <JoinButton startsAt={l.starts_at} endsAt={l.ends_at} joinUrl={l.join_url} audioOnly={l.audio_only} recordingUrl={recordingHref(l.id, l.recording_url)} status={l.status} />
                 </li>
               ))}
             </ul>
@@ -186,8 +181,9 @@ export default async function ChapterPage({ params, searchParams }: PageProps<"/
             <VideoPlayer
               key={video.id}
               contentItemId={video.id}
-              primaryUrl={video.primary_url}
-              backupUrl={video.backup_url}
+              primaryUrl={videoSrc}
+              backupUrl={backupSrc}
+              subtitlesUrl={video.subtitles_vtt ? `/api/content/subtitles/${video.id}` : null}
               audioUrl={audioUrl}
               poster={poster ? `https://img.youtube.com/vi/${poster}/hqdefault.jpg` : null}
               videoIndex={videoIndex}
@@ -199,12 +195,12 @@ export default async function ChapterPage({ params, searchParams }: PageProps<"/
               readOnly={readOnly}
             />
           ) : (
-            <EmptyState icon={PlayCircle} title="No video in this chapter" description="Use the reading material below." className="py-8" />
+            <EmptyState icon={PlayCircle} title="No video in this chapter" description="Use the Electronic Learning Material (ELM) below." className="py-8" />
           )}
-          {video ? (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card px-3 py-2">
-              <FeedbackWidget contentItemId={video.id} initial={fbMap.get(video.id)} readOnly={readOnly} />
-              {video.is_downloadable && (video.primary_url || video.backup_url) ? <DownloadButton contentItemId={video.id} href={video.primary_url ?? video.backup_url ?? "#"} /> : null}
+          {video?.transcript?.trim() ? (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card px-3 py-2 text-sm">
+              <span className="text-muted-foreground">{video.subtitles_vtt ? "Subtitles are available in the player (CC)." : "A transcript of this video is available."}</span>
+              <a href={`/api/content/transcript/${video.id}`} className="inline-flex items-center gap-1 font-semibold text-primary hover:underline" data-testid="transcript-download"><Download className="h-4 w-4" /> Download transcript</a>
             </div>
           ) : null}
           {videos.length > 1 ? (
@@ -218,8 +214,8 @@ export default async function ChapterPage({ params, searchParams }: PageProps<"/
           ) : null}
         </div>
         <div>
-          <div className="mb-2 flex items-center gap-2"><span className={`flex h-7 w-7 items-center justify-center rounded-lg text-white ${QUADRANTS.discussion.color}`}><ListChecks className="h-4 w-4" /></span><span className="font-display font-semibold">Faculty chat</span></div>
-          {video ? <ChatPanel room={`content:${video.id}`} me={{ id: user.id, name: user.full_name, photo: user.photo_url }} title="Ask about this video" facultyIds={facultyIds} readOnly={readOnly} height="h-[460px]" /> : <p className="text-sm text-muted-foreground">Chat is attached to videos.</p>}
+          <div className="mb-2 flex items-center gap-2"><span className={`flex h-7 w-7 items-center justify-center rounded-lg text-white ${QUADRANTS.discussion.color}`}><ListChecks className="h-4 w-4" /></span><span className="font-display font-semibold">Ask your faculty</span></div>
+          {video ? <ChatPanel room={doubtRoom(video.id, user.id)} me={{ id: user.id, name: user.full_name, photo: user.photo_url }} title="Your doubts on this video" facultyIds={facultyIds} readOnly={readOnly} height="h-[460px]" sendAction={sendDoubt.bind(null, video.id)} placeholder="Type your doubt…" emptyText="Ask a doubt about this video. Only you and your faculty can see this conversation." note="Private: your faculty sees your name, batch, subject and chapter with each doubt." /> : <p className="text-sm text-muted-foreground">Doubts are asked on a video.</p>}
         </div>
       </div>
 
@@ -230,31 +226,33 @@ export default async function ChapterPage({ params, searchParams }: PageProps<"/
           <CardContent className="space-y-3 pt-4">
             {files.length === 0 && readings.length === 0 && !video?.transcript ? <p className="text-sm text-muted-foreground">No notes for this chapter yet.</p> : null}
             {files.map((f) => {
-              const href = linkMap.get(f.id);
+              const inPortal = proxiedSource(f);
               return (
                 <div key={f.id} id={`item-${f.id}`} className="rounded-xl border bg-card p-3">
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gold/20 text-[10px] font-bold uppercase">{f.type}</span>
-                    <div className="min-w-[10rem] flex-1"><div className="line-clamp-2 text-sm font-medium">{f.title}</div><div className="text-[11px] text-muted-foreground">v{f.version} · {fmtDate(f.published_at)}</div></div>
-                    <div className="flex flex-wrap gap-1">
-                      {href ? <LinkButton href={href} size="sm" variant="outline"><ExternalLink /> Open</LinkButton> : <Badge variant="muted">Unavailable</Badge>}
-                      {f.is_downloadable && href ? <DownloadButton contentItemId={f.id} href={href} /> : null}
-                    </div>
+                    <div className="min-w-[10rem] flex-1"><div className="line-clamp-2 text-sm font-medium">{f.title}{progMap.get(f.id)?.completed ? <CheckCircle2 className="ml-1 inline h-4 w-4 text-green" aria-label="Done" /> : null}</div><div className="text-[11px] text-muted-foreground">v{f.version} · {fmtDate(f.published_at)}</div></div>
+                    <MarkDone contentItemId={f.id} initial={Boolean(progMap.get(f.id)?.completed)} readOnly={readOnly} />
                   </div>
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><FeedbackWidget contentItemId={f.id} initial={fbMap.get(f.id)} readOnly={readOnly} compact /><MarkDone contentItemId={f.id} initial={Boolean(progMap.get(f.id)?.completed)} readOnly={readOnly} /></div>
+                  <div className="mt-2">
+                    {f.type === "pdf" && inPortal ? <ReadInPortal src={mediaUrl(f.id)} watermark={watermark} />
+                      : f.type === "audio" && inPortal ? <audio controls controlsList="nodownload" preload="none" src={mediaUrl(f.id)} className="w-full" />
+                      : f.type === "link" && f.primary_url ? <a href={f.primary_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"><ExternalLink className="h-4 w-4" /> Open external resource</a>
+                      : <Badge variant="muted">{f.type === "doc" || f.type === "ppt" ? "Being converted for secure reading" : "Unavailable"}</Badge>}
+                  </div>
                 </div>
               );
             })}
             {readings.map((r) => (
               <details key={r.id} id={`item-${r.id}`} className="rounded-xl border bg-card p-3" open={readings.length === 1}>
                 <summary className="cursor-pointer text-sm font-medium"><FileText className="mr-1 inline h-4 w-4 text-gold" /> {r.title}{progMap.get(r.id)?.completed ? <CheckCircle2 className="ml-1 inline h-4 w-4 text-green" aria-label="Done" /> : null}</summary>
-                {r.transcript ? <div className="prose prose-sm mt-2 max-w-none text-sm" dangerouslySetInnerHTML={{ __html: renderMarkdown(r.transcript) }} /> : <div className="mt-2 text-sm">{r.primary_url ? <a href={r.primary_url} target="_blank" rel="noreferrer" className="text-primary underline">Open reading</a> : "—"}</div>}
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><FeedbackWidget contentItemId={r.id} initial={fbMap.get(r.id)} readOnly={readOnly} compact /><MarkDone contentItemId={r.id} initial={Boolean(progMap.get(r.id)?.completed)} readOnly={readOnly} /></div>
+                {r.transcript ? <div className="prose prose-sm mt-2 max-w-none select-none text-sm" dangerouslySetInnerHTML={{ __html: renderMarkdown(r.transcript) }} /> : r.primary_url && (isDriveUrl(r.primary_url) || /\.pdf(\?|$)/i.test(r.primary_url)) ? <div className="mt-2"><ProtectedPdfViewer src={mediaUrl(r.id)} watermark={watermark} /></div> : r.primary_url ? <a href={r.primary_url} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"><ExternalLink className="h-4 w-4" /> Open external reading</a> : <div className="mt-2 text-sm text-muted-foreground">—</div>}
+                <div className="mt-2 flex justify-end"><MarkDone contentItemId={r.id} initial={Boolean(progMap.get(r.id)?.completed)} readOnly={readOnly} /></div>
               </details>
             ))}
             {video?.transcript ? (
               <details className="rounded-xl border bg-card p-3">
-                <summary className="cursor-pointer text-sm font-medium">Transcript of the video</summary>
+                <summary className="cursor-pointer text-sm font-medium">Transcript of the video <a href={`/api/content/transcript/${video.id}`} className="ml-2 text-xs font-semibold text-primary hover:underline">Download</a></summary>
                 <div className="mt-2 max-h-72 overflow-y-auto whitespace-pre-wrap text-sm text-muted-foreground">{video.transcript}</div>
               </details>
             ) : null}
@@ -264,7 +262,7 @@ export default async function ChapterPage({ params, searchParams }: PageProps<"/
         {/* End-of-chapter quiz + next + report */}
         <div className="space-y-4">
           <Card className={`border ${QUADRANTS.assessment.border}`}>
-            <CardHeader className={`rounded-t-2xl ${QUADRANTS.assessment.bg}`}><CardTitle className="flex items-center gap-2 text-base"><ListChecks className="h-4 w-4" /> End-of-chapter quiz</CardTitle></CardHeader>
+            <CardHeader className={`rounded-t-2xl ${QUADRANTS.assessment.bg}`}><CardTitle className="flex items-center gap-2 text-base"><ListChecks className="h-4 w-4" /> End-of-chapter quiz <span className="ml-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">Mandatory</span></CardTitle></CardHeader>
             <CardContent className="space-y-2 pt-4">
               {endQuizzes.length === 0 ? <p className="text-sm text-muted-foreground">No quiz for this chapter — complete the content to move on.</p> : endQuizzes.map((q) => {
                 const mine = (attempts ?? []).filter((a) => a.quiz_id === q.id);
@@ -278,6 +276,17 @@ export default async function ChapterPage({ params, searchParams }: PageProps<"/
                   </div>
                 );
               })}
+              {practiceQuizzes.length ? (
+                <div className="space-y-2 pt-2">
+                  <div className="text-xs font-semibold uppercase text-muted-foreground">Other quizzes (do not lock the next chapter)</div>
+                  {practiceQuizzes.map((q) => (
+                    <div key={q.id} className="flex items-center gap-3 rounded-xl border bg-card p-3">
+                      <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{q.title}</div><div className="text-[11px] text-muted-foreground">{q.quiz_type === "term" ? "Term quiz" : "Practice quiz"} · pass {q.pass_percent}%</div></div>
+                      <LinkButton href={`/student/quizzes/${q.id}`} size="sm" variant="outline">Open</LinkButton>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
               {next ? (
                 nextUnlockedRaw !== false ? <LinkButton href={`/student/subjects/${subjectId}/chapters/${next.id}`} className="w-full" variant="gold">Next chapter: {next.title} <ArrowRight /></LinkButton> : <div className="flex items-center gap-2 rounded-xl bg-muted px-3 py-2 text-sm text-muted-foreground"><Lock className="h-4 w-4 shrink-0" /> <span data-testid="unlock-hint">{unlockHint}</span></div>
               ) : <div className="rounded-xl bg-green/10 px-3 py-2 text-sm font-medium text-green">This is the last chapter of the subject.</div>}

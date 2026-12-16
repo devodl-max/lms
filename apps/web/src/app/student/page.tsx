@@ -13,6 +13,7 @@ import { getStudentContext, asRecord, asArray } from "./_lib/data";
 import { ProgressRing } from "./_components/progress-ring";
 import { JoinButton } from "./_components/join-button";
 import { Countdown } from "./_components/countdown";
+import { recordingHref } from "@/lib/content/recording";
 import { ReadOnlyBanner, Pill } from "./_components/misc";
 
 type Dash = {
@@ -165,7 +166,7 @@ export default async function StudentDashboard() {
             <div className="mt-1">
               <div className="line-clamp-2 font-semibold">{sessionTitle(focus)}</div>
               <div className="text-xs text-muted-foreground">{isSameDay(focus.starts_at, now) ? "Today" : fmtDate(focus.starts_at, "EEE d MMM")} · {fmtTime(focus.starts_at)} – {fmtTime(focus.ends_at)}</div>
-              <div className="mt-2"><JoinButton startsAt={focus.starts_at} endsAt={focus.ends_at} joinUrl={focus.join_url} audioOnly={focus.audio_only} recordingUrl={focus.recording_url} leadMinutes={leadMinutes} status={focus.status} /></div>
+              <div className="mt-2"><JoinButton startsAt={focus.starts_at} endsAt={focus.ends_at} joinUrl={focus.join_url} audioOnly={focus.audio_only} recordingUrl={recordingHref(focus.id, focus.recording_url)} leadMinutes={leadMinutes} status={focus.status} /></div>
             </div>
           ) : <div className="mt-1 text-sm text-muted-foreground">No classes in the next 7 days. Use the time for self-study.</div>}
         </div>
@@ -211,7 +212,7 @@ export default async function StudentDashboard() {
                       <div className="line-clamp-2 font-semibold">{sessionTitle(s)}</div>
                       <div className="text-xs text-muted-foreground">{subjName.get(s.subject_id)?.code ?? ""} · {fmtTime(s.starts_at)} – {fmtTime(s.ends_at)} · {s.provider}</div>
                     </div>
-                    <div className="ml-[3.75rem] sm:ml-0"><JoinButton startsAt={s.starts_at} endsAt={s.ends_at} joinUrl={s.join_url} audioOnly={s.audio_only} recordingUrl={s.recording_url} leadMinutes={leadMinutes} status={s.status} /></div>
+                    <div className="ml-[3.75rem] sm:ml-0"><JoinButton startsAt={s.starts_at} endsAt={s.ends_at} joinUrl={s.join_url} audioOnly={s.audio_only} recordingUrl={recordingHref(s.id, s.recording_url)} leadMinutes={leadMinutes} status={s.status} /></div>
                   </div>
                 ))}
                 {moreSessions > 0 ? <Link href="/student/classes" className="block rounded-xl px-3 py-2 text-center text-sm font-medium text-primary hover:bg-muted">+{moreSessions} more this week</Link> : null}
@@ -253,7 +254,7 @@ export default async function StudentDashboard() {
                       <div className="text-[11px] text-muted-foreground">{fmtDate(nextExamEvent.date)} · date sheet not yet published</div>
                     </div>
                   ) : <p className="text-sm text-muted-foreground">No exams scheduled yet.</p>}
-                  <LinkButton href="/student/exams" variant="outline" size="sm" className="w-full">Exam registration &amp; hall tickets</LinkButton>
+                  <LinkButton href="/student/exams" variant="outline" size="sm" className="w-full">Exam registration</LinkButton>
                 </CardContent>
               </Card>
             </div>

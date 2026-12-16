@@ -14,3 +14,6 @@ playwright-report
 test-results
 .DS_Store
 supabase/.temp
+
+# Status workbook copies the task list, which contains credentials
+docs/LMS Task List - Status.xlsx

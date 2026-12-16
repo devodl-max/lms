@@ -27,6 +27,7 @@ export function QuizBuilder({ data, basePath = "/faculty/quizzes" }: { data: Bui
     id: q0?.id, title: q0?.title ?? "", subject_id: q0?.subject_id ?? data.subjects[0]?.id ?? "", chapter_id: q0?.chapter_id ?? null, mode: q0?.mode ?? "rules",
     selection_rules: q0?.selection_rules ?? { count: 5, difficulty: { easy: 2, medium: 2, hard: 1 }, chapter_ids: [] }, question_ids: q0?.question_ids ?? [],
     randomise: q0?.randomise ?? true, attempts_allowed: q0?.attempts_allowed ?? 3, pass_percent: q0?.pass_percent ?? 40, time_limit_minutes: q0?.time_limit_minutes ?? null,
+    quiz_type: q0?.quiz_type ?? "chapter_end",
     is_embedded_in_video: q0?.is_embedded_in_video ?? false, content_item_id: q0?.content_item_id ?? null, video_timestamp: q0?.video_timestamp ?? null, published: q0?.published ?? false,
   });
   const [preview, setPreview] = React.useState<{ id: string; type: string; difficulty: string; marks: number; text: string; options: { key: string; text: string }[] }[] | null>(null);
@@ -49,6 +50,14 @@ export function QuizBuilder({ data, basePath = "/faculty/quizzes" }: { data: Bui
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Title" required className="sm:col-span-2"><Input value={f.title} onChange={(e) => set({ title: e.target.value })} placeholder="Chapter 1 quiz" /></Field>
             <Field label="Subject" required><Select value={f.subject_id} onChange={(e) => set({ subject_id: e.target.value, chapter_id: null, question_ids: [], content_item_id: null })}>{data.subjects.map((s) => <option key={s.id} value={s.id}>{s.code} · {s.name}</option>)}</Select></Field>
+            <Field label="Quiz type" hint={f.is_embedded_in_video ? "Embedded in a video (checkpoint) — set below." : f.quiz_type === "chapter_end" ? "Mandatory: learners must pass it to unlock the next chapter." : f.quiz_type === "term" ? "Term / internal assessment for the subject; does not lock chapters." : "Optional practice; does not lock chapters."}>
+              <Select value={f.is_embedded_in_video ? "video" : f.quiz_type} disabled={f.is_embedded_in_video} onChange={(e) => set({ quiz_type: e.target.value as QuizInput["quiz_type"] })}>
+                <option value="chapter_end">End-of-chapter quiz (mandatory)</option>
+                <option value="term">Term quiz</option>
+                <option value="practice">Practice / other</option>
+                {f.is_embedded_in_video ? <option value="video">Video checkpoint</option> : null}
+              </Select>
+            </Field>
             <Field label="Scope" hint="Chapter quizzes drive unlock rules; subject quizzes are standalone."><Select value={f.chapter_id ?? ""} onChange={(e) => set({ chapter_id: e.target.value || null })}><option value="">Whole subject</option>{chapters.map((c) => <option key={c.id} value={c.id}>{c.module} › {c.title}</option>)}</Select></Field>
           </div>
           <div className="grid gap-3 sm:grid-cols-4">

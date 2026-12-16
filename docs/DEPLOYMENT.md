@@ -32,6 +32,7 @@ The platform is a stateless Next.js app (Vercel) in front of one Supabase projec
 3. Cron: `apps/web/vercel.json` schedules `/api/cron/<job>` endpoints (Vercel sends `Authorization: Bearer $CRON_SECRET`). Either Vercel cron **or** Supabase scheduled Edge Functions should be enabled, not both.
    - `vercel.json` is currently the **Hobby (free) schedule**: every job runs at most once a day, because Hobby rejects deployments with more frequent crons. Reminders run daily at 06:00 IST with `?daily=true` (one reminder for each class in the next 24 hours, no 15-minute reminder), and attendance syncs nightly at 00:00 IST.
    - **On Vercel Pro**, replace `vercel.json` with `vercel.pro.json` (reminders every 5 minutes, attendance hourly) and redeploy. Nothing else changes; reminders de-duplicate across both schedules.
+3a. Integrations added in December 2026: `ADAPTER_MEETINGS=graph` with `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MS_SERVICE_ACCOUNT_UPN`, `MS_SERVICE_ACCOUNT_OBJECT_ID` (Teams); `GOOGLE_SERVICE_ACCOUNT_JSON` or `GOOGLE_DRIVE_API_KEY` (Drive video streaming). Transcription runs on GitHub Actions, not Vercel: add repository secrets `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and the Google credential.
 4. Add the production domain (e.g. `online.srisriuniversity.edu.in`) and update Supabase Site URL / Redirect URLs.
 5. Webhooks to register with vendors: `https://<domain>/api/webhooks/payments` (Razorpay), `/api/webhooks/proctoring`, `/api/webhooks/turnitin`.
 

@@ -71,7 +71,7 @@ export default async function ThreadPage({ params }: PageProps<"/student/forums/
   const author = who.get(t.author_id);
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title={t.title} subtitle={`${subject ? `${subject.code} · ${subject.name}` : "Group discussion"} · ${t.reply_count} replies`} icon={MessageSquare} crumbs={[{ label: "Forums", href: "/student/forums" }, { label: subject?.code ?? "Thread" }]} actions={<div className="flex gap-1">{t.pinned ? <Pill tone="gold"><Star className="h-3 w-3" /> Pinned</Pill> : null}{t.locked ? <Pill tone="red"><Lock className="h-3 w-3" /> Locked</Pill> : null}</div>} />
+      <PageHeader title={t.title} subtitle={`${subject ? `${subject.code} · ${subject.name}` : "Group discussion"} · ${t.reply_count} replies`} icon={MessageSquare} crumbs={[{ label: "Discussion Forum", href: "/student/forums" }, { label: subject?.code ?? "Thread" }]} actions={<div className="flex gap-1">{t.pinned ? <Pill tone="gold"><Star className="h-3 w-3" /> Pinned</Pill> : null}{t.locked ? <Pill tone="red"><Lock className="h-3 w-3" /> Locked</Pill> : null}</div>} />
       {readOnly ? <ReadOnlyBanner status={enrolment?.status} /> : null}
       <Card className="mb-4">
         <CardContent className="pt-5">

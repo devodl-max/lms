@@ -102,6 +102,17 @@ export async function deleteExam(scheduleId: string, examId: string): Promise<Ac
   return ok("Exam deleted");
 }
 
+/** Admin switch: an exam opens to learners only while enabled (in addition to its time window). */
+export async function setExamEnabled(scheduleId: string, examId: string, enabled: boolean): Promise<ActionResult> {
+  const { admin, user } = await adminCtx();
+  const { error } = await admin.from("exams").update({ enabled, enabled_at: enabled ? new Date().toISOString() : null, enabled_by: enabled ? user.id : null }).eq("id", examId);
+  if (error) return fail(error.message);
+  await audit(enabled ? "admin.exam.enable" : "admin.exam.disable", "exam", examId);
+  revalidatePath(`/admin/exams/${scheduleId}`);
+  revalidatePath("/student/exams");
+  return ok(enabled ? "Exam enabled: registered learners can now enter at the scheduled time" : "Exam disabled: learners cannot enter");
+}
+
 /* ---------------- Hall tickets ---------------- */
 export async function regenerateHallTickets(scheduleId: string): Promise<ActionResult> {
   const { admin } = await adminCtx();
