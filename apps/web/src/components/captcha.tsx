@@ -33,6 +33,7 @@ export function Captcha({ onToken, className, renew }: { onToken: (token: string
   const ref = React.useRef<HTMLDivElement>(null);
   const [state, setState] = React.useState<"idle" | "busy" | "ok" | "error">("idle");
   const run = React.useRef(0);
+  const box = React.useRef<HTMLInputElement>(null);
 
   const start = React.useCallback(async () => {
     const id = ++run.current;
@@ -50,6 +51,11 @@ export function Captcha({ onToken, className, renew }: { onToken: (token: string
       if (run.current === id) setState("error");
     }
   }, [onToken]);
+
+  // Ticked before the page finished loading (slow network): the browser kept the tick but React missed the click.
+  React.useEffect(() => {
+    if (provider === "builtin" && box.current?.checked && run.current === 0) void start();
+  }, [start]);
 
   const first = React.useRef(true);
   React.useEffect(() => {
@@ -82,7 +88,7 @@ export function Captcha({ onToken, className, renew }: { onToken: (token: string
   }
   return (
     <label className={cn("flex cursor-pointer items-center gap-3 rounded-lg border bg-card px-3 py-2.5 text-sm", className)} data-testid="captcha" data-state={state}>
-      <input type="checkbox" className="h-5 w-5 accent-[var(--ssu-maroon)]" checked={state === "busy" || state === "ok"}
+      <input ref={box} type="checkbox" className="h-5 w-5 accent-[var(--ssu-maroon)]" checked={state === "busy" || state === "ok"}
         onChange={(e) => { if (e.target.checked) void start(); else { run.current++; run.current = 0; setState("idle"); onToken(null); } }} />
       <span className="flex-1" aria-live="polite">{state === "busy" ? "Checking…" : state === "error" ? "Check failed. Tick again to retry." : "I'm not a robot"}</span>
       {state === "busy" ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden /> : state === "error" ? <RotateCcw className="h-5 w-5 text-destructive" aria-hidden /> : <ShieldCheck className={cn("h-5 w-5", state === "ok" ? "text-green" : "text-muted-foreground")} aria-hidden />}
