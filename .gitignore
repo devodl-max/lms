@@ -9,7 +9,9 @@ out
 SupabaseDetails.txt
 *.log
 .turbo
-coverage
+/coverage/
+/apps/*/coverage/
+/packages/*/coverage/
 playwright-report
 test-results
 .DS_Store
