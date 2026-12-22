@@ -22,10 +22,14 @@ const revalidate = (id: string) => { revalidatePath("/faculty/forums"); revalida
 
 export async function createThread(input: unknown) {
   return wrap(async () => {
-    const p = z.object({ subject_id: uuid, title: z.string().min(3).max(200), body: z.string().max(10000).default(""), pinned: z.boolean().default(false) }).parse(input);
+    const p = z.object({ subject_id: uuid, module_id: uuid.nullable().optional(), title: z.string().min(3).max(200), body: z.string().max(10000).default(""), pinned: z.boolean().default(false) }).parse(input);
     const user = await requireFaculty(); await assertSubject(p.subject_id);
     const supabase = await createClient();
-    const { data, error } = await supabase.from("forum_threads").insert({ subject_id: p.subject_id, title: p.title, body: p.body || null, author_id: user.id, pinned: p.pinned }).select("id").single();
+    if (p.module_id) {
+      const { data: m } = await supabase.from("modules").select("subject_id").eq("id", p.module_id).maybeSingle();
+      if (m?.subject_id !== p.subject_id) return fail("That module is not in this subject");
+    }
+    const { data, error } = await supabase.from("forum_threads").insert({ subject_id: p.subject_id, module_id: p.module_id ?? null, title: p.title, body: p.body || null, author_id: user.id, pinned: p.pinned }).select("id").single();
     if (error) return fail(error.message);
     await logActivity("forum.thread", "forum_thread", data.id, { subject_id: p.subject_id });
     revalidate(data.id);

@@ -90,7 +90,7 @@ export default async function AdminDashboard() {
     { title: "Users & Roles", description: "Staff accounts", href: "/admin/users", icon: UserCog },
     { title: "Announcements", description: "Dashboard, email, SMS", href: "/admin/announcements", icon: Megaphone },
     { title: "Reports", description: "CSV / XLSX / PDF exports", href: "/admin/reports", icon: BarChart3, tone: "green" as const },
-    { title: "Compliance (UGC)", description: "Checklist & policies", href: "/admin/compliance", icon: ShieldCheck, tone: "green" as const },
+    { title: "Compliance check", description: "Checklist & policies", href: "/admin/compliance", icon: ShieldCheck, tone: "green" as const },
     { title: "Audit Logs", description: "Every action, every IP", href: "/admin/audit", icon: Eye },
     { title: "Support Tickets", description: "Learner helpdesk", href: "/admin/support", icon: LifeBuoy },
     { title: "Settings", description: "Branding, patterns, keys", href: "/admin/settings", icon: Settings },

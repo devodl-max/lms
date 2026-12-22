@@ -10,15 +10,19 @@ export const USERS = {
   mentor: "mentor.suresh@srisriuniversity.edu.in",
   evaluator: "evaluator.meera@srisriuniversity.edu.in",
   proctor: "proctor.ravi@srisriuniversity.edu.in",
+  helpdesk: "helpdesk@srisriuniversity.edu.in",
+  teacher: "odl.testteacher@srisriuniversity.edu.in",
+  facultyEvaluator: "faculty.debasish@srisriuniversity.edu.in",
 };
 
-/** Signs in through the Staff tab (email + password + mock CAPTCHA). Seeded accounts are pre-marked MFA-enrolled. */
+/** Signs in through the Staff tab (email + password + the built-in proof-of-work CAPTCHA). Seeded accounts are pre-marked MFA-enrolled. */
 export async function login(page: Page, email: string, password = PASSWORD) {
   await page.goto("/login?tab=staff");
   const form = page.locator("form").filter({ has: page.locator('input[name="password"]') });
   await form.locator('input[name="email"]').fill(email);
   await form.locator('input[name="password"]').fill(password);
   await form.getByRole("checkbox").check();
+  await expect(form.getByTestId("captcha")).toHaveAttribute("data-state", "ok", { timeout: 30_000 });
   await form.getByRole("button", { name: /sign in/i }).click();
   await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 60_000 });
 }

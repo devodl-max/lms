@@ -8,7 +8,7 @@ import type { Json } from "@/lib/db/types";
 import { API_SCOPES } from "./constants";
 
 const uuid = z.string().uuid();
-const rolesSchema = z.array(z.enum(["super_admin", "admin", "faculty", "mentor", "evaluator", "proctor", "student", "applicant"]));
+const rolesSchema = z.array(z.enum(["super_admin", "admin", "faculty", "mentor", "evaluator", "proctor", "helpdesk", "student", "applicant"]));
 
 function tempPassword() {
   const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ", lower = "abcdefghjkmnpqrstuvwxyz", digits = "23456789", sym = "!@#$%&*";

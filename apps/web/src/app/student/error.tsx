@@ -17,7 +17,7 @@ export default function StudentError({ error, reset }: { error: Error & { digest
       {error.digest ? <code className="mt-3 inline-block rounded bg-muted px-2 py-1 text-xs">Ref: {error.digest}</code> : null}
       <div className="mt-4 flex justify-center gap-2">
         <Button onClick={reset}><RotateCcw /> Try again</Button>
-        <Button asChild variant="outline"><Link href="/student/support"><LifeBuoy /> Get help</Link></Button>
+        <Button asChild variant="outline"><Link href="/helpcenter?tab=new"><LifeBuoy /> Get help</Link></Button>
       </div>
     </div>
   );

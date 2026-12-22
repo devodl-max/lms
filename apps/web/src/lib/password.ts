@@ -54,8 +54,8 @@ export async function sendPasswordEmail(email: string, kind: keyof typeof COPY, 
   if (!link) return null;
   const c = COPY[kind];
   const hello = name ? `Dear ${name},` : "Hello,";
-  const text = `${hello}\n\n${c.lead}\n\n${c.action} (link valid for 1 hour):\n${link}\n\n${c.tail}\n\nSri Sri University · Online & Distance Learning`;
-  const html = `<p>${hello}</p><p>${c.lead}</p><p><a href="${link}">${c.action}</a> (valid for 1 hour)</p><p>${c.tail}</p><p>Sri Sri University · Online &amp; Distance Learning</p>`;
+  const text = `${hello}\n\n${c.lead}\n\n${c.action} (link valid for 1 hour):\n${link}\n\n${c.tail}\n\nSri Sri University · Online Learning`;
+  const html = `<p>${hello}</p><p>${c.lead}</p><p><a href="${link}">${c.action}</a> (valid for 1 hour)</p><p>${c.tail}</p><p>Sri Sri University · Online Learning</p>`;
   try {
     const adapters = await getAdapters();
     await adapters.email.send({ to: email, subject: c.subject, text, html });

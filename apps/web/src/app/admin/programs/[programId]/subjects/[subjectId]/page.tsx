@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BookOpen, Layers, FileVideo, Users, ListChecks, Plus, UserCog } from "lucide-react";
+import { BookOpen, Layers, FileVideo, Users, ListChecks, Plus, UserCog, Target } from "lucide-react";
 import { PageHeader, StatCard, Section, EmptyState, Table, THead, TBody, TR, TH, TD, LinkButton } from "@/components/ui/blocks";
 import { Badge } from "@/components/ui/badge";
 import { adminCtx } from "../../../../_components/p1-lib";
@@ -33,7 +33,7 @@ export default async function AdminSubjectContentPage({ params }: { params: Prom
         subtitle={`${subject.code} · ${subject.program?.code ?? ""} · Semester ${subject.semester?.number ?? "—"} · authored by the OL Cell and assigned faculty`}
         icon={BookOpen}
         crumbs={[{ label: "Programs", href: "/admin/programs" }, { label: subject.program?.code ?? "Program", href: `/admin/programs/${programId}?tab=curriculum` }, { label: subject.code }]}
-        actions={<LinkButton href={`/admin/programs/${programId}?tab=faculty`} variant="outline" size="sm"><UserCog /> Assign faculty</LinkButton>}
+        actions={<><LinkButton href={`/admin/programs/${programId}/subjects/${subjectId}/outcomes`} variant="outline" size="sm"><Target /> CO / PO</LinkButton><LinkButton href={`/admin/programs/${programId}?tab=faculty`} variant="outline" size="sm"><UserCog /> Assign faculty</LinkButton></>}
       />
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
         <span className="text-muted-foreground">Faculty:</span>

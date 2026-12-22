@@ -27,7 +27,7 @@ test.describe("Student learning journey", () => {
 
   test("calendar, certificates, support and feedback pages work", async ({ page }) => {
     await login(page, USERS.student);
-    for (const path of ["/student/calendar", "/student/certificates", "/student/support", "/student/feedback", "/student/announcements", "/student/fees"]) {
+    for (const path of ["/student/calendar", "/student/certificates", "/helpcenter", "/student/feedback", "/student/announcements", "/student/fees", "/student/progress", "/student/guide"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expectNoServerError(page);
@@ -36,13 +36,16 @@ test.describe("Student learning journey", () => {
 
   test("raising a support ticket", async ({ page }) => {
     await login(page, USERS.student);
+    // The old support page now sends learners to the Helpcenter inside their own workspace.
     await page.goto("/student/support");
+    await expect(page).toHaveURL(/\/helpcenter/);
+    await page.goto("/helpcenter?tab=new");
     const subject = `E2E ticket ${Date.now()}`;
     await page.locator('input[name="subject"]').fill(subject);
     await page.locator('textarea[name="body"]').fill("The video in chapter one buffers on my phone.");
-    await page.getByRole("button", { name: /submit ticket/i }).click();
-    await expect(page).toHaveURL(/created=1/);
-    await expect(page.getByText(subject)).toBeVisible();
+    await page.getByRole("button", { name: /send ticket/i }).click();
+    await expect(page).toHaveURL(/\/helpcenter\/[0-9a-f-]{36}\?created=1/);
+    await expect(page.getByRole("heading", { name: subject })).toBeVisible();
   });
 });
 
@@ -64,7 +67,7 @@ test.describe("Staff workspaces", () => {
     await login(page, USERS.admin);
     await page.goto("/admin/compliance");
     await expect(page.getByText(/must-comply/i)).toBeVisible();
-    await expect(page.locator("tbody tr")).toHaveCount(139);
+    await expect(page.locator('tbody tr:not([data-testid="custom-compliance"] tr)')).toHaveCount(139);
     await expectNoServerError(page);
   });
 

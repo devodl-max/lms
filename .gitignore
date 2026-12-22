@@ -16,4 +16,5 @@ test-results
 supabase/.temp
 
 # Status workbook copies the task list, which contains credentials
-docs/LMS Task List - Status.xlsx
+docs/LMS Task List*.xlsx
+docs/LMS Task List*Report*.xlsx

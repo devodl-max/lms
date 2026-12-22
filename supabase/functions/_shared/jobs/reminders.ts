@@ -69,7 +69,7 @@ export async function remindersJob(ctx: JobContext): Promise<JobResult> {
             userId: uid,
             templateKey: "class_reminder",
             vars: { when: w.when, subject, time: fmtIST(s.starts_at) },
-            link: `/student/classes/${s.id}`,
+            link: uid === s.faculty_id ? "/faculty/sessions" : "/student/classes",
             dedupe: { session_id: s.id, window: w.key },
             payload: { subject_id: s.subject_id, starts_at: s.starts_at },
             fallback: { title: `Live class in ${w.when} - ${subject}` },

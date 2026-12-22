@@ -17,7 +17,7 @@ export async function requestCall(formData: FormData) {
   if (admin) {
     await admin.from("mentor_interactions").insert({ mentor_id: ma.mentor_id, student_id: user.id, channel: "request", note: `Call requested${preferred ? ` (preferred: ${preferred})` : ""}. ${note}`.trim() });
   }
-  await notify(ma.mentor_id, { type: "mentor_call_request", title: `${user.full_name} requested a call`, body: `${preferred ? `Preferred: ${preferred}. ` : ""}${note}`, link: `/mentor/learners?student=${user.id}`, payload: { student_id: user.id, enrolment_id: enrolment?.enrolment_id } });
+  await notify(ma.mentor_id, { type: "mentor_call_request", title: `${user.full_name} requested a call`, body: `${preferred ? `Preferred: ${preferred}. ` : ""}${note}`, link: `/mentor/learners/${user.id}`, payload: { student_id: user.id, enrolment_id: enrolment?.enrolment_id } });
   await logActivity("mentor.call_request", "mentor", ma.mentor_id, { preferred });
   revalidatePath("/student/mentor");
 }

@@ -23,6 +23,8 @@ const quizSchema = z.object({
   attempts_allowed: z.coerce.number().int().min(1).max(99).default(3),
   pass_percent: z.coerce.number().min(0).max(100).default(40),
   time_limit_minutes: z.coerce.number().int().min(1).max(600).nullable().default(null),
+  /** Optional due date (IST, end of day); shown on learners' and teachers' calendars. */
+  due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),
   /** chapter_end gates the next chapter; term = term/internal assessment; practice = other, optional. Video checkpoints come from is_embedded_in_video. */
   quiz_type: z.enum(["chapter_end", "term", "practice"]).default("chapter_end"),
   is_embedded_in_video: z.boolean().default(false),
@@ -44,7 +46,7 @@ export async function saveQuiz(input: unknown) {
     const supabase = await createClient();
     const row = {
       title: q.title, subject_id: q.subject_id, chapter_id: q.chapter_id, selection_rules: { ...q.selection_rules, mode: q.mode }, question_ids: q.mode === "explicit" ? q.question_ids : [],
-      randomise: q.randomise, attempts_allowed: q.attempts_allowed, pass_percent: q.pass_percent, time_limit_minutes: q.time_limit_minutes,
+      randomise: q.randomise, attempts_allowed: q.attempts_allowed, pass_percent: q.pass_percent, time_limit_minutes: q.time_limit_minutes, due_at: q.due_date ? `${q.due_date}T23:59:00+05:30` : null,
       quiz_type: q.is_embedded_in_video ? "video_checkpoint" : q.quiz_type,
       is_embedded_in_video: q.is_embedded_in_video, content_item_id: q.is_embedded_in_video ? q.content_item_id : null, video_timestamp: q.is_embedded_in_video ? q.video_timestamp ?? 0 : null, published: q.published,
     };
@@ -95,7 +97,7 @@ export async function previewQuiz(input: unknown) {
     const q = quizSchema.parse(input);
     await requireContentAuthor(); await assertSubjectAuthor(q.subject_id);
     const supabase = await createClient();
-    let query = supabase.from("question_bank").select("id, type, difficulty, chapter_id, marks, body").eq("subject_id", q.subject_id).is("deleted_at", null).in("type", ["mcq", "true_false", "match", "short"]);
+    let query = supabase.from("question_bank").select("id, type, difficulty, chapter_id, marks, body").eq("subject_id", q.subject_id).is("deleted_at", null).eq("exam_only", false).in("type", ["mcq", "true_false", "match", "short"]);
     if (q.mode === "explicit") query = query.in("id", q.question_ids);
     else if (q.chapter_id && q.selection_rules.chapter_ids.length === 0) query = query.eq("chapter_id", q.chapter_id);
     const { data } = await query.limit(1000);

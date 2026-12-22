@@ -26,7 +26,7 @@ export function QuizBuilder({ data, basePath = "/faculty/quizzes" }: { data: Bui
   const [f, setF] = React.useState<QuizInput>({
     id: q0?.id, title: q0?.title ?? "", subject_id: q0?.subject_id ?? data.subjects[0]?.id ?? "", chapter_id: q0?.chapter_id ?? null, mode: q0?.mode ?? "rules",
     selection_rules: q0?.selection_rules ?? { count: 5, difficulty: { easy: 2, medium: 2, hard: 1 }, chapter_ids: [] }, question_ids: q0?.question_ids ?? [],
-    randomise: q0?.randomise ?? true, attempts_allowed: q0?.attempts_allowed ?? 3, pass_percent: q0?.pass_percent ?? 40, time_limit_minutes: q0?.time_limit_minutes ?? null,
+    randomise: q0?.randomise ?? true, attempts_allowed: q0?.attempts_allowed ?? 3, pass_percent: q0?.pass_percent ?? 40, time_limit_minutes: q0?.time_limit_minutes ?? null, due_date: q0?.due_date ?? null,
     quiz_type: q0?.quiz_type ?? "chapter_end",
     is_embedded_in_video: q0?.is_embedded_in_video ?? false, content_item_id: q0?.content_item_id ?? null, video_timestamp: q0?.video_timestamp ?? null, published: q0?.published ?? false,
   });
@@ -64,6 +64,7 @@ export function QuizBuilder({ data, basePath = "/faculty/quizzes" }: { data: Bui
             <Field label="Attempts allowed"><Input type="number" min={1} max={99} value={f.attempts_allowed} onChange={(e) => set({ attempts_allowed: Number(e.target.value) })} /></Field>
             <Field label="Pass %"><Input type="number" min={0} max={100} value={f.pass_percent} onChange={(e) => set({ pass_percent: Number(e.target.value) })} /></Field>
             <Field label="Time limit (min)"><Input type="number" min={0} value={f.time_limit_minutes ?? ""} onChange={(e) => set({ time_limit_minutes: e.target.value ? Number(e.target.value) : null })} placeholder="none" /></Field>
+            <Field label="Due date" hint="Shows on calendars"><Input type="date" value={f.due_date ?? ""} onChange={(e) => set({ due_date: e.target.value || null })} /></Field>
             <div className="flex items-end gap-2 pb-2"><Switch id="rand" checked={f.randomise} onCheckedChange={(v) => set({ randomise: v })} /><label htmlFor="rand" className="text-sm"><Shuffle className="mr-1 inline h-4 w-4" />Randomise</label></div>
           </div>
         </div>

@@ -14,7 +14,13 @@ export async function createThread(formData: FormData) {
   const body = String(formData.get("body") ?? "").trim().slice(0, 5000);
   if (!title || (!subjectId && !groupId)) return;
   const supabase = await createClient();
-  const { data, error } = await supabase.from("forum_threads").insert({ subject_id: subjectId || null, group_id: groupId || null, title, body: body || null, author_id: user.id }).select("id").single();
+  let moduleId = String(formData.get("module_id") ?? "") || null;
+  if (moduleId) {
+    // Only keep a module that belongs to the chosen subject.
+    const { data: m } = await supabase.from("modules").select("subject_id").eq("id", moduleId).maybeSingle();
+    if (!m || m.subject_id !== subjectId) moduleId = null;
+  }
+  const { data, error } = await supabase.from("forum_threads").insert({ subject_id: subjectId || null, group_id: groupId || null, module_id: subjectId ? moduleId : null, title, body: body || null, author_id: user.id }).select("id").single();
   if (error || !data) return;
   await logActivity("forum.thread", "forum_thread", data.id, { subject_id: subjectId || null, group_id: groupId || null });
   if (subjectId) {

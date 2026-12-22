@@ -1,17 +1,16 @@
 "use client";
 import * as React from "react";
-import { Sun, Moon, Monitor } from "lucide-react";
+import { Sun, Moon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type ThemeChoice = "light" | "dark" | "system";
+export type ThemeChoice = "light" | "dark";
 const KEY = "ssu-theme";
 
 /** Runs before paint (inline in <head>) so the page never flashes the wrong theme. Light unless chosen otherwise. */
-export const THEME_BOOT = `(function(){try{var c=localStorage.getItem("${KEY}")||"light";var d=c==="dark"||(c==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";}catch(e){document.documentElement.dataset.theme="light";}})();`;
+export const THEME_BOOT = `(function(){try{var c=localStorage.getItem("${KEY}")||"light";var d=c==="dark";document.documentElement.dataset.theme=d?"dark":"light";}catch(e){document.documentElement.dataset.theme="light";}})();`;
 
 function apply(choice: ThemeChoice) {
-  const dark = choice === "dark" || (choice === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  document.documentElement.dataset.theme = choice === "dark" ? "dark" : "light";
 }
 
 /**
@@ -20,7 +19,7 @@ function apply(choice: ThemeChoice) {
  */
 export function ThemeSync() {
   React.useEffect(() => {
-    const read = (): ThemeChoice => { try { return (localStorage.getItem(KEY) as ThemeChoice) || "light"; } catch { return "light"; } };
+    const read = (): ThemeChoice => { try { return localStorage.getItem(KEY) === "dark" ? "dark" : "light"; } catch { return "light"; } };
     apply(read());
     const obs = new MutationObserver(() => { if (!document.documentElement.dataset.theme) apply(read()); });
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -29,15 +28,11 @@ export function ThemeSync() {
   return null;
 }
 
-/** Light / Dark / System segmented control. The choice is remembered in this browser. */
+/** Light / Dark segmented control. The choice is remembered in this browser. */
 export function ThemeSwitch({ className }: { className?: string }) {
   const [choice, setChoice] = React.useState<ThemeChoice>("light");
   React.useEffect(() => {
-    try { setChoice((localStorage.getItem(KEY) as ThemeChoice) || "light"); } catch { /* private mode */ }
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => { try { if ((localStorage.getItem(KEY) || "light") === "system") apply("system"); } catch { /* ignore */ } };
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
+    try { setChoice(localStorage.getItem(KEY) === "dark" ? "dark" : "light"); } catch { /* private mode */ }
   }, []);
   const pick = (c: ThemeChoice) => {
     setChoice(c);
@@ -47,7 +42,6 @@ export function ThemeSwitch({ className }: { className?: string }) {
   const opts: { v: ThemeChoice; label: string; icon: React.ElementType }[] = [
     { v: "light", label: "Light", icon: Sun },
     { v: "dark", label: "Dark", icon: Moon },
-    { v: "system", label: "System", icon: Monitor },
   ];
   return (
     <div role="radiogroup" aria-label="Appearance" className={cn("inline-flex rounded-lg border bg-card p-0.5", className)}>

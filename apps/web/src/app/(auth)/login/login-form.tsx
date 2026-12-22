@@ -24,7 +24,7 @@ function PasswordForm({ next, intro, placeholder, action, state, pending }: { ne
         <Field label="Email (login ID)"><div className="relative"><Mail className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" /><Input name="email" type="email" autoComplete="username" required className="pl-10" placeholder={placeholder} /></div></Field>
         <Field label="Password"><div className="relative"><Lock className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" /><Input name="password" type="password" autoComplete="current-password" required className="pl-10" /></div></Field>
         <div className="-mt-1 text-right text-xs"><Link href="/forgot-password" className="font-semibold text-primary hover:underline">Forgot password?</Link></div>
-        <Captcha onToken={setCaptcha} />
+        <Captcha onToken={setCaptcha} renew={state} />
         {state.error ? <p role="alert" className="text-sm text-destructive">{state.error}</p> : null}
         <Button type="submit" size="lg" className="w-full" loading={pending} disabled={!captcha}>Sign in</Button>
       </form>

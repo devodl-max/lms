@@ -22,7 +22,8 @@
     "rls:audit": "node scripts/rls-audit.mjs",
     "compliance:matrix": "node scripts/compliance-matrix.mjs",
     "test:flows": "node tests/smoke/flows.mjs && node seed/seed.mjs",
-    "db:seed:testing": "node seed/seed-testing.mjs"
+    "db:seed:testing": "node seed/seed-testing.mjs",
+    "db:seed:workspaces": "node seed/seed-workspaces.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",

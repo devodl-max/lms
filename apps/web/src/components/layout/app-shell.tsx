@@ -13,7 +13,7 @@ import { NAV, COMMON_BOTTOM } from "./nav-config";
 import { createClient } from "@/lib/supabase/client";
 import type { SessionUser } from "@/lib/supabase/server";
 
-export function AppShell({ user, role, unread = 0, tagline, idleMinutes = 60, children }: { user: SessionUser; role: string; unread?: number; tagline?: string; idleMinutes?: number; children: React.ReactNode }) {
+export function AppShell({ user, role, unread = 0, tagline, idleMinutes = 240, children }: { user: SessionUser; role: string; unread?: number; tagline?: string; idleMinutes?: number; children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
@@ -54,7 +54,7 @@ export function AppShell({ user, role, unread = 0, tagline, idleMinutes = 60, ch
             {g.items.map((it) => {
               const active = pathname === it.href || (it.href !== ROLE_HOME[role] && pathname.startsWith(it.href + "/")) || (it.href === pathname);
               return (
-                <Link key={it.href} href={it.href} className={cn("group mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors", active ? "bg-white/15 text-white shadow-inner" : "text-white/80 hover:bg-white/10 hover:text-white")}>
+                <Link key={it.href} href={it.href} {...(it.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})} className={cn("group mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors", active ? "bg-white/15 text-white shadow-inner" : "text-white/80 hover:bg-white/10 hover:text-white")}>
                   <it.icon className={cn("h-[18px] w-[18px]", active ? "text-gold-light" : "text-white/70 group-hover:text-gold-light")} />
                   <span className="truncate">{it.label}</span>
                 </Link>
@@ -141,7 +141,7 @@ export function AppShell({ user, role, unread = 0, tagline, idleMinutes = 60, ch
           </header>
           <main id="main" tabIndex={-1} className="min-w-0 flex-1 p-4 outline-none md:p-6 lg:p-8">{children}</main>
           <footer className="px-6 py-3 text-center text-[11px] text-muted-foreground">
-            © {new Date().getFullYear()} Sri Sri University, Cuttack{tagline ? <> · <span className="font-display italic">{tagline}</span></> : null} · <Link href="/privacy" className="underline">Privacy</Link> · <Link href="/server-location" className="underline">Data location</Link> · <Link href="/status" className="underline">Status</Link>
+            © {new Date().getFullYear()} Sri Sri University, Cuttack{tagline ? <> · <span className="font-display italic">{tagline}</span></> : null} · <Link href="/sitemap" className="underline">Site map</Link> · <Link href="/privacy" className="underline">Privacy</Link> · <Link href="/server-location" className="underline">Data location</Link> · <Link href="/status" className="underline">Status</Link>
           </footer>
         </div>
       </div>

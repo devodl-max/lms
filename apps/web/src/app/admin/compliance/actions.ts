@@ -94,3 +94,41 @@ export async function saveReview(fd: FormData): Promise<ActionResult> {
   revalidatePath("/admin/compliance/reviews");
   return ok(complete ? "Review completed" : "Review saved");
 }
+
+/* ---------------- University compliance items (super admin) ---------------- */
+const itemSchema = z.object({
+  section: z.string().trim().min(1, "Choose or type a section").max(40),
+  item: z.string().trim().min(3, "Describe the item").max(300),
+  status: z.enum(["Planned", "In progress", "Done"]),
+  where_text: z.string().trim().max(300).optional(),
+  note: z.string().trim().max(500).optional(),
+  due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
+});
+
+async function superOnly() {
+  const ctx = await adminCtx();
+  if (!ctx.user.roles.includes("super_admin")) throw new Error("Only a super admin can change the compliance check");
+  return ctx;
+}
+
+/** Super admin adds or edits a university-specific compliance item. */
+export async function saveComplianceItem(id: string | null, fd: FormData): Promise<ActionResult> {
+  let ctx; try { ctx = await superOnly(); } catch (e) { return fail((e as Error).message); }
+  const p = itemSchema.safeParse(formObject(fd));
+  if (!p.success) return fail(p.error.issues[0]?.message ?? "Check the form");
+  const row = { ...p.data, where_text: p.data.where_text || null, note: p.data.note || null, due_date: p.data.due_date || null, must_comply: fd.get("must_comply") === "on" };
+  const { error } = id ? await ctx.admin.from("compliance_items").update(row).eq("id", z.string().uuid().parse(id)) : await ctx.admin.from("compliance_items").insert({ ...row, created_by: ctx.user.id });
+  if (error) return fail(error.message);
+  await audit(id ? "compliance.item.update" : "compliance.item.create", "compliance_item", id ?? undefined, { item: row.item });
+  revalidatePath("/admin/compliance");
+  return ok("Saved");
+}
+
+export async function deleteComplianceItem(id: string): Promise<ActionResult> {
+  let ctx; try { ctx = await superOnly(); } catch (e) { return fail((e as Error).message); }
+  const { error } = await ctx.admin.from("compliance_items").delete().eq("id", z.string().uuid().parse(id));
+  if (error) return fail(error.message);
+  await audit("compliance.item.delete", "compliance_item", id);
+  revalidatePath("/admin/compliance");
+  return ok("Removed");
+}

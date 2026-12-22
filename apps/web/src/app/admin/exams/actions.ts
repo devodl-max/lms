@@ -63,6 +63,10 @@ export async function upsertExam(scheduleId: string, examId: string | null, fd: 
   const d = parsed.data;
   if (d.pass_marks > d.max_marks) return fail("Pass marks cannot exceed max marks");
   const paperIds = fd.getAll("paper_ids").filter((v): v is string => typeof v === "string" && uuid.safeParse(v).success);
+  if (paperIds.length) {
+    const { count } = await admin.from("papers").select("id", { count: "exact", head: true }).in("id", paperIds).eq("subject_id", d.subject_id).eq("locked", true).eq("approved", true);
+    if (count !== paperIds.length) return fail("Only question papers approved by the super admin can be used in an exam");
+  }
   const starts = new Date(istLocalToIso(d.starts_at)); // admin enters IST
   if (Number.isNaN(starts.getTime())) return fail("Invalid start time");
   const ends = new Date(starts.getTime() + d.duration_minutes * 60000);

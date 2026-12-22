@@ -915,7 +915,15 @@ export type Database = {
           room?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "chat_reads_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       chat_messages: {
         Row: {
@@ -1760,6 +1768,13 @@ export type Database = {
             referencedRelation: "subjects"
             referencedColumns: ["id"]
           },
+                    {
+            foreignKeyName: "exams_enabled_by_fkey"
+            columns: ["enabled_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       fee_heads: {
@@ -1941,6 +1956,7 @@ export type Database = {
           subject_id: string | null
           title: string
           updated_at: string
+          module_id: string | null
         }
         Insert: {
           author_id: string
@@ -1955,6 +1971,7 @@ export type Database = {
           subject_id?: string | null
           title: string
           updated_at?: string
+          module_id?: string | null
         }
         Update: {
           author_id?: string
@@ -1969,6 +1986,7 @@ export type Database = {
           subject_id?: string | null
           title?: string
           updated_at?: string
+          module_id?: string | null
         }
         Relationships: [
           {
@@ -1997,6 +2015,13 @@ export type Database = {
             columns: ["subject_id"]
             isOneToOne: false
             referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+                    {
+            foreignKeyName: "forum_threads_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
             referencedColumns: ["id"]
           },
         ]
@@ -2589,6 +2614,7 @@ export type Database = {
           subject_id: string
           title: string
           total_marks: number | null
+          approved: boolean
         }
         Insert: {
           created_at?: string
@@ -2601,6 +2627,7 @@ export type Database = {
           subject_id: string
           title: string
           total_marks?: number | null
+          approved?: boolean
         }
         Update: {
           created_at?: string
@@ -2613,6 +2640,7 @@ export type Database = {
           subject_id?: string
           title?: string
           total_marks?: number | null
+          approved?: boolean
         }
         Relationships: [
           {
@@ -2858,7 +2886,15 @@ export type Database = {
           roles?: Database["public"]["Enums"]["user_role"][]
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_id_fkey"
+            columns: ["id"]
+            isOneToOne: false
+            referencedRelation: "auth.users"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       programs: {
         Row: {
@@ -2980,6 +3016,7 @@ export type Database = {
           tags: string[] | null
           type: Database["public"]["Enums"]["question_type"]
           updated_at: string
+          exam_only: boolean
         }
         Insert: {
           answer?: Json | null
@@ -2995,6 +3032,7 @@ export type Database = {
           tags?: string[] | null
           type: Database["public"]["Enums"]["question_type"]
           updated_at?: string
+          exam_only?: boolean
         }
         Update: {
           answer?: Json | null
@@ -3010,6 +3048,7 @@ export type Database = {
           tags?: string[] | null
           type?: Database["public"]["Enums"]["question_type"]
           updated_at?: string
+          exam_only?: boolean
         }
         Relationships: [
           {
@@ -3126,6 +3165,7 @@ export type Database = {
           title: string
           updated_at: string
           video_timestamp: number | null
+          due_at: string | null
         }
         Insert: {
           quiz_type?: string
@@ -3146,6 +3186,7 @@ export type Database = {
           title: string
           updated_at?: string
           video_timestamp?: number | null
+          due_at?: string | null
         }
         Update: {
           quiz_type?: string
@@ -3166,6 +3207,7 @@ export type Database = {
           title?: string
           updated_at?: string
           video_timestamp?: number | null
+          due_at?: string | null
         }
         Relationships: [
           {
@@ -3295,6 +3337,7 @@ export type Database = {
           subject_id: string
           total: number | null
           updated_at: string
+          grace_marks: number
         }
         Insert: {
           batch_semester_id: string
@@ -3310,6 +3353,7 @@ export type Database = {
           subject_id: string
           total?: number | null
           updated_at?: string
+          grace_marks?: number
         }
         Update: {
           batch_semester_id?: string
@@ -3325,6 +3369,7 @@ export type Database = {
           subject_id?: string
           total?: number | null
           updated_at?: string
+          grace_marks?: number
         }
         Relationships: [
           {
@@ -3850,6 +3895,11 @@ export type Database = {
           subject: string
           updated_at: string
           user_id: string
+          ticket_no: string | null
+          priority: string
+          subject_id: string | null
+          first_response_at: string | null
+          resolved_at: string | null
         }
         Insert: {
           assigned_to?: string | null
@@ -3862,6 +3912,11 @@ export type Database = {
           subject: string
           updated_at?: string
           user_id: string
+          ticket_no?: string | null
+          priority?: string
+          subject_id?: string | null
+          first_response_at?: string | null
+          resolved_at?: string | null
         }
         Update: {
           assigned_to?: string | null
@@ -3874,6 +3929,11 @@ export type Database = {
           subject?: string
           updated_at?: string
           user_id?: string
+          ticket_no?: string | null
+          priority?: string
+          subject_id?: string | null
+          first_response_at?: string | null
+          resolved_at?: string | null
         }
         Relationships: [
           {
@@ -3902,6 +3962,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+                    {
+            foreignKeyName: "support_tickets_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
             referencedColumns: ["id"]
           },
         ]
@@ -4042,6 +4109,726 @@ export type Database = {
           },
         ]
       }
+      captcha_used: {
+        Row: {
+          challenge: string
+          expires_at: string
+        }
+        Insert: {
+          challenge: string
+          expires_at: string
+        }
+        Update: {
+          challenge?: string
+          expires_at?: string
+        }
+        Relationships: []
+      }
+      compliance_items: {
+        Row: {
+          id: string
+          section: string
+          item: string
+          status: string
+          where_text: string | null
+          note: string | null
+          must_comply: boolean
+          due_date: string | null
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          section: string
+          item: string
+          status?: string
+          where_text?: string | null
+          note?: string | null
+          must_comply?: boolean
+          due_date?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          section?: string
+          item?: string
+          status?: string
+          where_text?: string | null
+          note?: string | null
+          must_comply?: boolean
+          due_date?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "compliance_items_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      grace_marks: {
+        Row: {
+          id: string
+          enrolment_id: string
+          batch_semester_id: string
+          subject_id: string
+          marks: number
+          remarks: string
+          status: string
+          requested_by: string
+          decided_by: string | null
+          decided_at: string | null
+          decision_note: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          enrolment_id: string
+          batch_semester_id: string
+          subject_id: string
+          marks: number
+          remarks: string
+          status?: string
+          requested_by: string
+          decided_by?: string | null
+          decided_at?: string | null
+          decision_note?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          enrolment_id?: string
+          batch_semester_id?: string
+          subject_id?: string
+          marks?: number
+          remarks?: string
+          status?: string
+          requested_by?: string
+          decided_by?: string | null
+          decided_at?: string | null
+          decision_note?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "grace_marks_enrolment_id_fkey"
+            columns: ["enrolment_id"]
+            isOneToOne: false
+            referencedRelation: "enrolments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grace_marks_batch_semester_id_fkey"
+            columns: ["batch_semester_id"]
+            isOneToOne: false
+            referencedRelation: "batch_semesters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grace_marks_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grace_marks_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grace_marks_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mentor_advice: {
+        Row: {
+          id: string
+          student_id: string
+          mentor_id: string
+          faculty_id: string
+          subject_id: string | null
+          advice: string
+          status: string
+          mentor_note: string | null
+          created_at: string
+          closed_at: string | null
+        }
+        Insert: {
+          id?: string
+          student_id: string
+          mentor_id: string
+          faculty_id: string
+          subject_id?: string | null
+          advice: string
+          status?: string
+          mentor_note?: string | null
+          created_at?: string
+          closed_at?: string | null
+        }
+        Update: {
+          id?: string
+          student_id?: string
+          mentor_id?: string
+          faculty_id?: string
+          subject_id?: string | null
+          advice?: string
+          status?: string
+          mentor_note?: string | null
+          created_at?: string
+          closed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mentor_advice_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mentor_advice_mentor_id_fkey"
+            columns: ["mentor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mentor_advice_faculty_id_fkey"
+            columns: ["faculty_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mentor_advice_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      outcome_map: {
+        Row: {
+          co_id: string
+          po_id: string
+          level: number
+        }
+        Insert: {
+          co_id: string
+          po_id: string
+          level: number
+        }
+        Update: {
+          co_id?: string
+          po_id?: string
+          level?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outcome_map_co_id_fkey"
+            columns: ["co_id"]
+            isOneToOne: false
+            referencedRelation: "subject_outcomes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "outcome_map_po_id_fkey"
+            columns: ["po_id"]
+            isOneToOne: false
+            referencedRelation: "subject_outcomes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      question_paper_events: {
+        Row: {
+          id: string
+          paper_id: string
+          actor_id: string | null
+          action: string
+          remarks: string | null
+          version: number | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          paper_id: string
+          actor_id?: string | null
+          action: string
+          remarks?: string | null
+          version?: number | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          paper_id?: string
+          actor_id?: string | null
+          action?: string
+          remarks?: string | null
+          version?: number | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "question_paper_events_paper_id_fkey"
+            columns: ["paper_id"]
+            isOneToOne: false
+            referencedRelation: "question_papers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "question_paper_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      question_paper_questions: {
+        Row: {
+          id: string
+          paper_id: string
+          section_id: string
+          order: number
+          type: string
+          text: string
+          options: Json
+          correct: string[]
+          model_answer: string | null
+          marks: number
+          co_id: string | null
+        }
+        Insert: {
+          id?: string
+          paper_id: string
+          section_id: string
+          order: number
+          type: string
+          text: string
+          options?: Json
+          correct?: string[]
+          model_answer?: string | null
+          marks: number
+          co_id?: string | null
+        }
+        Update: {
+          id?: string
+          paper_id?: string
+          section_id?: string
+          order?: number
+          type?: string
+          text?: string
+          options?: Json
+          correct?: string[]
+          model_answer?: string | null
+          marks?: number
+          co_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "question_paper_questions_section_id_fkey"
+            columns: ["section_id"]
+            isOneToOne: false
+            referencedRelation: "question_paper_sections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "question_paper_questions_co_id_fkey"
+            columns: ["co_id"]
+            isOneToOne: false
+            referencedRelation: "subject_outcomes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "question_paper_questions_paper_id_fkey"
+            columns: ["paper_id"]
+            isOneToOne: false
+            referencedRelation: "question_papers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      question_paper_sections: {
+        Row: {
+          id: string
+          paper_id: string
+          order: number
+          title: string
+          instructions: string | null
+          attempt_count: number | null
+        }
+        Insert: {
+          id?: string
+          paper_id: string
+          order: number
+          title: string
+          instructions?: string | null
+          attempt_count?: number | null
+        }
+        Update: {
+          id?: string
+          paper_id?: string
+          order?: number
+          title?: string
+          instructions?: string | null
+          attempt_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "question_paper_sections_paper_id_fkey"
+            columns: ["paper_id"]
+            isOneToOne: false
+            referencedRelation: "question_papers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      question_papers: {
+        Row: {
+          id: string
+          subject_id: string
+          title: string
+          duration_minutes: number
+          instructions: string | null
+          status: string
+          version: number
+          evaluator_id: string | null
+          created_by: string
+          submitted_at: string | null
+          evaluated_by: string | null
+          evaluated_at: string | null
+          approved_by: string | null
+          approved_at: string | null
+          exam_paper_id: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          subject_id: string
+          title: string
+          duration_minutes?: number
+          instructions?: string | null
+          status?: string
+          version?: number
+          evaluator_id?: string | null
+          created_by: string
+          submitted_at?: string | null
+          evaluated_by?: string | null
+          evaluated_at?: string | null
+          approved_by?: string | null
+          approved_at?: string | null
+          exam_paper_id?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          subject_id?: string
+          title?: string
+          duration_minutes?: number
+          instructions?: string | null
+          status?: string
+          version?: number
+          evaluator_id?: string | null
+          created_by?: string
+          submitted_at?: string | null
+          evaluated_by?: string | null
+          evaluated_at?: string | null
+          approved_by?: string | null
+          approved_at?: string | null
+          exam_paper_id?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "question_papers_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "question_papers_evaluator_id_fkey"
+            columns: ["evaluator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "question_papers_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "question_papers_evaluated_by_fkey"
+            columns: ["evaluated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "question_papers_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "question_papers_exam_paper_id_fkey"
+            columns: ["exam_paper_id"]
+            isOneToOne: false
+            referencedRelation: "papers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_tasks: {
+        Row: {
+          id: string
+          assignee_id: string
+          title: string
+          details: string | null
+          category: string
+          subject_id: string | null
+          priority: string
+          status: string
+          source: string
+          source_ref: string | null
+          link: string | null
+          remark: string | null
+          due_at: string | null
+          created_by: string | null
+          completed_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          assignee_id: string
+          title: string
+          details?: string | null
+          category?: string
+          subject_id?: string | null
+          priority?: string
+          status?: string
+          source?: string
+          source_ref?: string | null
+          link?: string | null
+          remark?: string | null
+          due_at?: string | null
+          created_by?: string | null
+          completed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          assignee_id?: string
+          title?: string
+          details?: string | null
+          category?: string
+          subject_id?: string | null
+          priority?: string
+          status?: string
+          source?: string
+          source_ref?: string | null
+          link?: string | null
+          remark?: string | null
+          due_at?: string | null
+          created_by?: string | null
+          completed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_tasks_assignee_id_fkey"
+            columns: ["assignee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_tasks_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_tasks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subject_evaluators: {
+        Row: {
+          subject_id: string
+          evaluator_id: string
+          assigned_by: string | null
+          created_at: string
+        }
+        Insert: {
+          subject_id: string
+          evaluator_id: string
+          assigned_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          subject_id?: string
+          evaluator_id?: string
+          assigned_by?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subject_evaluators_assigned_by_fkey"
+            columns: ["assigned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subject_evaluators_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subject_evaluators_evaluator_id_fkey"
+            columns: ["evaluator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subject_outcomes: {
+        Row: {
+          id: string
+          subject_id: string
+          kind: string
+          code: string
+          description: string
+          bloom_level: string | null
+          order: number
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          subject_id: string
+          kind: string
+          code: string
+          description: string
+          bloom_level?: string | null
+          order?: number
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          subject_id?: string
+          kind?: string
+          code?: string
+          description?: string
+          bloom_level?: string | null
+          order?: number
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subject_outcomes_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subject_outcomes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_templates: {
+        Row: {
+          id: string
+          title: string
+          details: string | null
+          category: string
+          recurrence: string
+          per_subject: boolean
+          due_in_days: number
+          link: string | null
+          active: boolean
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          title: string
+          details?: string | null
+          category?: string
+          recurrence?: string
+          per_subject?: boolean
+          due_in_days?: number
+          link?: string | null
+          active?: boolean
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          title?: string
+          details?: string | null
+          category?: string
+          recurrence?: string
+          per_subject?: boolean
+          due_in_days?: number
+          link?: string | null
+          active?: boolean
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_templates_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       directory: {
@@ -4083,6 +4870,10 @@ export type Database = {
       }
       assign_mentor: {
         Args: { p_batch_id: string; p_student_id: string }
+        Returns: string
+      }
+      decide_grace_marks: {
+        Args: { p_id: string; p_approve: boolean; p_actor: string; p_note?: string }
         Returns: string
       }
       auto_grade_exam_attempt: {
@@ -4287,6 +5078,7 @@ export type Database = {
         | "proctor"
         | "student"
         | "applicant"
+        | "helpdesk"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -4479,6 +5271,7 @@ export const Constants = {
         "proctor",
         "student",
         "applicant",
+        "helpdesk",
       ],
     },
   },

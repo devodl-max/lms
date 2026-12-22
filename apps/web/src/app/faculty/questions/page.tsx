@@ -14,7 +14,7 @@ export default async function QuestionsPage({ searchParams }: PageProps<"/facult
   const filters = { subject: typeof sp.subject === "string" ? sp.subject : "", chapter: typeof sp.chapter === "string" ? sp.chapter : "", type: typeof sp.type === "string" ? sp.type : "", difficulty: typeof sp.difficulty === "string" ? sp.difficulty : "", q: typeof sp.q === "string" ? sp.q : "" };
 
   const { data: chapters } = subjectIds.length ? await supabase.from("chapters").select("id, title, order, module:modules!inner(subject_id, title, order)").in("module.subject_id", subjectIds) : { data: [] as never[] };
-  let query = supabase.from("question_bank").select("id, subject_id, chapter_id, type, difficulty, body, answer, marks, tags, created_at").is("deleted_at", null).order("created_at", { ascending: false }).limit(500);
+  let query = supabase.from("question_bank").select("id, subject_id, chapter_id, type, difficulty, body, answer, marks, tags, created_at").is("deleted_at", null).eq("exam_only", false).order("created_at", { ascending: false }).limit(500);
   query = filters.subject ? query.eq("subject_id", filters.subject) : query.in("subject_id", subjectIds.length ? subjectIds : ["00000000-0000-0000-0000-000000000000"]);
   if (filters.chapter) query = query.eq("chapter_id", filters.chapter);
   if (filters.type) query = query.eq("type", filters.type as never);

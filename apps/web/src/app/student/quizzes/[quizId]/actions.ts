@@ -28,7 +28,7 @@ export async function startQuizAttempt(formData: FormData) {
   if (!admin) redirect(`/student/quizzes/${quizId}?error=start`);
   let ids: string[] = quiz.question_ids ?? [];
   if (admin) {
-    let pool = admin.from("question_bank").select("id, difficulty").is("deleted_at", null).neq("type", "file_upload");
+    let pool = admin.from("question_bank").select("id, difficulty").is("deleted_at", null).eq("exam_only", false).neq("type", "file_upload");
     const rules = (quiz.selection_rules ?? {}) as { chapter_ids?: string[] };
     if (rules.chapter_ids?.length) pool = pool.in("chapter_id", rules.chapter_ids);
     else if (quiz.chapter_id) pool = pool.eq("chapter_id", quiz.chapter_id);
@@ -36,7 +36,7 @@ export async function startQuizAttempt(formData: FormData) {
     const { data } = await pool.limit(500);
     ids = selectQuestionIds(quiz, data ?? []);
     if (!ids.length && quiz.subject_id) {
-      const { data: wide } = await admin.from("question_bank").select("id, difficulty").eq("subject_id", quiz.subject_id).is("deleted_at", null).limit(200);
+      const { data: wide } = await admin.from("question_bank").select("id, difficulty").eq("subject_id", quiz.subject_id).is("deleted_at", null).eq("exam_only", false).limit(200);
       ids = selectQuestionIds({ ...quiz, question_ids: [] }, wide ?? []);
     }
   }

@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { logActivity } from "@/lib/auth";
+import { createTicket } from "@/lib/support/tickets";
 import { getStudentContext, notify, subjectFacultyIds, tryAdmin, adminUserIds } from "../_lib/data";
 import { toClientQuestion, isCorrect, type ClientQuestion } from "../_lib/quiz";
 
@@ -90,9 +91,9 @@ export async function reportProblem(formData: FormData) {
   const issue = String(formData.get("issue") ?? "").trim().slice(0, 1000);
   if (!issue) return;
   const supabase = await createClient();
-  await supabase.from("support_tickets").insert({ user_id: user.id, category: "content", subject: `Content problem: ${contentItemId.slice(0, 8)}`, body: `${issue}\n\nChapter: /student/subjects/${subjectId}/chapters/${chapterId}` });
-  const faculty = await subjectFacultyIds(subjectId, enrolment?.batch_id);
-  await notify(faculty, { type: "content_problem", title: "Content problem reported", body: issue, link: `/faculty/subjects/${subjectId}`, payload: { content_item_id: contentItemId, student_id: user.id } });
+  const { data: item } = await supabase.from("content_items").select("title").eq("id", contentItemId).maybeSingle();
+  // One ticket engine: the subject's teacher and the helpdesk get it, and the learner can follow it in the Helpcenter.
+  await createTicket(user, { category: "academic", subject: `Content problem: ${item?.title ?? "chapter"}`.slice(0, 160), body: issue, subject_id: subjectId || null });
   await logActivity("content.report", "content_item", contentItemId, { issue });
   revalidatePath(`/student/subjects/${subjectId}/chapters/${chapterId}`);
 }
@@ -134,7 +135,7 @@ export async function embeddedQuizQuestions(quizIds: string[]): Promise<Record<s
   for (const q of quizzes ?? []) {
     let ids = q.question_ids ?? [];
     if (!ids.length && q.chapter_id) {
-      const { data: pool } = await admin.from("question_bank").select("id").eq("chapter_id", q.chapter_id).is("deleted_at", null).in("type", ["mcq", "true_false"]).limit(3);
+      const { data: pool } = await admin.from("question_bank").select("id").eq("chapter_id", q.chapter_id).is("deleted_at", null).eq("exam_only", false).in("type", ["mcq", "true_false"]).limit(3);
       ids = (pool ?? []).map((p) => p.id);
       if (ids.length) await admin.from("quizzes").update({ question_ids: ids }).eq("id", q.id);
     }

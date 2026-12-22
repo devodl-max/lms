@@ -6,6 +6,10 @@ import { createAdminClient } from "@/lib/supabase/server";
  * Branding read from platform_settings — the single source for the tagline and editable public content.
  * DEFAULT_TAGLINE is only the offline fallback when the database is unreachable.
  */
+/** Signed out after this long without activity. The setting can never go below the floor, so nobody is cut off mid-lesson. */
+export const DEFAULT_IDLE_MINUTES = 240;
+export const MIN_IDLE_MINUTES = 30;
+
 export const DEFAULT_TAGLINE = "Best of East and West";
 
 export type FounderContent = { title: string; name: string; image: string; about_url: string; body_md: string; quote: string; approved: boolean };
@@ -40,12 +44,12 @@ async function load(): Promise<Branding> {
     const get = (k: string) => data?.find((r) => r.key === k)?.value;
     const tagline = typeof get("tagline") === "string" && (get("tagline") as string).trim() ? (get("tagline") as string).trim() : DEFAULT_TAGLINE;
     const sl = (get("session_limits") ?? {}) as { idle_minutes?: number; max_sessions?: number };
-    const limits = { idleMinutes: Number(sl.idle_minutes ?? 60) || 60, maxSessions: Number(sl.max_sessions ?? 3) || 3, downloadDefault: get("download_default") === true, socialShare: get("social_share") === true };
+    const limits = { idleMinutes: Math.max(MIN_IDLE_MINUTES, Number(sl.idle_minutes ?? DEFAULT_IDLE_MINUTES) || DEFAULT_IDLE_MINUTES), maxSessions: Number(sl.max_sessions ?? 3) || 3, downloadDefault: get("download_default") === true, socialShare: get("social_share") === true };
     const value: Branding = { tagline, limits, founder: (get("content_founder") as FounderContent | undefined) ?? null, helpdesk: (get("helpdesk") as Branding["helpdesk"] | undefined) ?? {} };
     memo = { at: Date.now(), value };
     return value;
   } catch {
-    return { tagline: DEFAULT_TAGLINE, founder: null, helpdesk: {}, limits: { idleMinutes: 60, maxSessions: 3, downloadDefault: false, socialShare: false } };
+    return { tagline: DEFAULT_TAGLINE, founder: null, helpdesk: {}, limits: { idleMinutes: DEFAULT_IDLE_MINUTES, maxSessions: 3, downloadDefault: false, socialShare: false } };
   }
 }
 

@@ -84,7 +84,7 @@ export default async function SchedulePage({ params }: PageProps<"/admin/exams/[
   const subjIds = (subjects ?? []).map((s) => s.id);
   const examIds = (exams ?? []).map((e) => e.id);
   const [{ data: papers }, { data: regs }, { data: attempts }] = await Promise.all([
-    subjIds.length ? admin.from("papers").select("id, subject_id, title, set_no, total_marks").in("subject_id", subjIds).eq("locked", true).order("set_no") : Promise.resolve({ data: [] as Paper[] }),
+    subjIds.length ? admin.from("papers").select("id, subject_id, title, set_no, total_marks").in("subject_id", subjIds).eq("locked", true).eq("approved", true).order("set_no") : Promise.resolve({ data: [] as Paper[] }),
     examIds.length ? admin.from("exam_registrations").select("*").in("exam_id", examIds).order("created_at") : Promise.resolve({ data: [] as Tables<"exam_registrations">[] }),
     examIds.length ? admin.from("exam_attempts").select("id, exam_id, student_id, status, flags, submitted_at, proctoring_session_id, ip").in("exam_id", examIds) : Promise.resolve({ data: [] as Pick<Tables<"exam_attempts">, "id" | "exam_id" | "student_id" | "status" | "flags" | "submitted_at" | "proctoring_session_id" | "ip">[] }),
   ]);

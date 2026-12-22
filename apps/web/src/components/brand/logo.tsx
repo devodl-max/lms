@@ -10,7 +10,7 @@ export function Logo({ variant = "dark", size = 40, withText = true, href = "/",
       {withText ? (
         <span className="leading-tight">
           <span className={cn("block font-display text-base font-semibold tracking-tight", variant === "light" ? "text-white" : "text-maroon")}>Sri Sri University</span>
-          <span className={cn("block text-[11px] font-medium uppercase tracking-[0.18em]", variant === "light" ? "text-gold-light" : "text-maroon", variant === "dark" && tagline && "hidden sm:block")}>Online &amp; Distance Learning</span>
+          <span className={cn("block text-[11px] font-medium uppercase tracking-[0.18em]", variant === "light" ? "text-gold-light" : "text-maroon", variant === "dark" && tagline && "hidden sm:block")}>Online Learning</span>
           {tagline ? <span data-testid="brand-tagline" className={cn("block font-display text-[11px] italic", variant === "light" ? "text-white/85" : "text-dusk")}>{tagline}</span> : null}
         </span>
       ) : null}

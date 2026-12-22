@@ -66,7 +66,7 @@ export async function idCard(input: IdCardInput): Promise<Uint8Array> {
 
   // Bottom strip
   front.drawRectangle({ x: 0, y: 0, width: CARD_W, height: 20, color: COLORS.maroon });
-  text(front, "Open & Distance Learning  ·  UGC-DEB recognised", 0, 7, { font: fonts.sans, size: 6.5, color: COLORS.white, width: CARD_W, align: "center" });
+  text(front, "Online Learning  ·  UGC-DEB recognised", 0, 7, { font: fonts.sans, size: 6.5, color: COLORS.white, width: CARD_W, align: "center" });
 
   /* ---------------- Back ---------------- */
   const back = doc.addPage([CARD_W, CARD_H]);

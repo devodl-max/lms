@@ -28,6 +28,7 @@ async function studentLogin(page: Page, email: string) {
   await form.locator('input[name="email"]').fill(email);
   await form.locator('input[name="password"]').fill(PASSWORD);
   await form.getByRole("checkbox").check();
+  await expect(form.getByTestId("captcha")).toHaveAttribute("data-state", "ok", { timeout: 30_000 });
   await form.getByRole("button", { name: /sign in/i }).click();
   await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 60_000 });
 }
@@ -74,9 +75,10 @@ async function publishAndPromote(page: Page, cohort: "Jul-2026" | "Jan-2026", se
   await expectNoServerError(page);
   await page.getByRole("button", { name: /Publish results/ }).click();
   await expect.poll(() => withDb(async (q) => (await q(`select results_published_at from batch_semesters where id = $1`, [ids.bs]))[0].results_published_at), { timeout: 30_000 }).not.toBeNull();
+  // Publishing promotes on its own (rule: clear at least 50% of the papers); re-checking is idempotent.
   await page.reload();
-  await page.getByRole("button", { name: /Run promotion engine/ }).click();
-  await expect(page.getByText(/Promotion engine processed/)).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: /Re-check promotion/ }).click();
+  await expect(page.getByText(/Promotion checked for/)).toBeVisible({ timeout: 30_000 });
   return ids;
 }
 

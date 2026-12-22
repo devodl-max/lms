@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Award, Calculator, Megaphone, Rocket, FileBadge, GraduationCap, Pencil, CalendarPlus } from "lucide-react";
+import { Award, Sparkles, Calculator, Megaphone, Rocket, FileBadge, GraduationCap, Pencil, CalendarPlus } from "lucide-react";
 import { PageHeader, EmptyState, Table, THead, TBody, TR, TH, TD, StatCard, Section } from "@/components/ui/blocks";
 import { Button } from "@/components/ui/button";
 import { Input, Field, Select, Textarea } from "@/components/ui/input";
@@ -11,7 +11,7 @@ import { loadPicker } from "../_components/p2-picker-data";
 import { BatchSemesterPicker } from "../_components/p2-pickers";
 import { ActionButton, ActionDialog } from "../_components/p2-client";
 import { SimpleBars } from "../_components/p2-charts";
-import { computeResults, runPromotion, overrideOutcome, generateMarksheets, createBacklogWindow } from "./actions";
+import { computeResults, runPromotion, overrideOutcome, generateMarksheets, createBacklogWindow, requestGrace } from "./actions";
 
 export default async function ResultsPage({ searchParams }: PageProps<"/admin/results">) {
   const sp = await searchParams;
@@ -20,7 +20,7 @@ export default async function ResultsPage({ searchParams }: PageProps<"/admin/re
   const bs = picker.bsRow;
 
   let subjects: { id: string; code: string; name: string; credits: number }[] = [];
-  let rows: { enrolment_id: string; enrolment_no: string; student: string; status: string; sgpa: number | null; credits: number; backlogs: number; outcome: string | null; override: string | null; marksheet: string | null; cells: Record<string, { i: number; e: number; t: number; g: string; s: string } | undefined> }[] = [];
+  let rows: { enrolment_id: string; enrolment_no: string; student: string; status: string; sgpa: number | null; credits: number; backlogs: number; outcome: string | null; override: string | null; marksheet: string | null; cells: Record<string, { i: number; e: number; gr: number; t: number; g: string; s: string } | undefined> }[] = [];
   let gradeDist: { label: string; value: number }[] = [];
   let pending = 0;
   if (bs) {
@@ -30,7 +30,7 @@ export default async function ResultsPage({ searchParams }: PageProps<"/admin/re
     const [{ data: subs }, { data: srs }, { data: res }] = await Promise.all([
       admin.from("subjects").select("id, code, name, credits").eq("program_id", bs.program_id).eq("semester_id", bs.semester_id).order("code"),
       admin.from("semester_results").select("*, enrolments(id, enrolment_id, student_id, status)").eq("batch_semester_id", bs.id),
-      admin.from("results").select("enrolment_id, subject_id, internal_marks, external_marks, total, grade, status").eq("batch_semester_id", bs.id),
+      admin.from("results").select("enrolment_id, subject_id, internal_marks, external_marks, grace_marks, total, grade, status").eq("batch_semester_id", bs.id),
     ]);
     subjects = subs ?? [];
     const studentIds = (srs ?? []).map((s) => (s.enrolments as unknown as { student_id: string }).student_id);
@@ -40,7 +40,7 @@ export default async function ResultsPage({ searchParams }: PageProps<"/admin/re
       const cells: (typeof rows)[number]["cells"] = {};
       for (const s of subjects) {
         const r = (res ?? []).find((x) => x.enrolment_id === e.id && x.subject_id === s.id);
-        if (r) cells[s.id] = { i: Number(r.internal_marks), e: Number(r.external_marks), t: Number(r.total), g: r.grade ?? "-", s: r.status };
+        if (r) cells[s.id] = { i: Number(r.internal_marks), e: Number(r.external_marks), gr: Number(r.grace_marks ?? 0), t: Number(r.total), g: r.grade ?? "-", s: r.status };
       }
       return { enrolment_id: e.id, enrolment_no: e.enrolment_id, student: profiles?.find((p) => p.id === e.student_id)?.full_name ?? "—", status: e.status, sgpa: sr.sgpa, credits: sr.credits_earned ?? 0, backlogs: sr.backlogs ?? 0, outcome: sr.outcome, override: sr.override_reason, marksheet: sr.marksheet_ref, cells };
     }).sort((a, b) => a.enrolment_no.localeCompare(b.enrolment_no));
@@ -54,15 +54,15 @@ export default async function ResultsPage({ searchParams }: PageProps<"/admin/re
 
   return (
     <div>
-      <PageHeader title="Results & Promotion" subtitle="Compute, review, publish; run the promotion engine; generate marksheets; override with reason." icon={Award} image="/brand/ssu-iconic-building-wide.webp"
-        actions={<Button asChild variant="gold"><Link href="/admin/results/degrees"><GraduationCap /> Degrees & alumni</Link></Button>} />
+      <PageHeader title="Results & Promotion" subtitle="Compute, review and publish. Publishing promotes everyone who cleared at least half of the papers." icon={Award} image="/brand/ssu-iconic-building-wide.webp"
+        actions={<><Button asChild variant="outline"><Link href="/admin/results/grace"><Sparkles /> Grace marks</Link></Button><Button asChild variant="gold"><Link href="/admin/results/degrees"><GraduationCap /> Degrees & alumni</Link></Button></>} />
       <BatchSemesterPicker programs={picker.programs} batches={picker.batches} semesters={picker.semesters} value={{ program: picker.program, batch: picker.batch, bs: picker.bs }} />
       {!bs ? <EmptyState icon={Award} title="Select a batch-semester" description="Results are processed per batch-semester. Pick program → batch → semester above." /> : (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
             <ActionButton variant="outline" icon={Calculator} action={computeResults.bind(null, bs.id, false)}>Compute results (preview)</ActionButton>
-            <ActionButton variant="default" icon={Megaphone} disabled={pending > 0} confirm="Publish results to all students in this semester? They will be notified." action={computeResults.bind(null, bs.id, true)}>Publish results</ActionButton>
-            <ActionButton variant="success" icon={Rocket} confirm="Run the promotion engine on published results?" disabled={!bs.results_published_at} action={runPromotion.bind(null, bs.id)}>Run promotion engine</ActionButton>
+            <ActionButton variant="default" icon={Megaphone} disabled={pending > 0} confirm="Publish results to all students in this semester? They are notified, and those who cleared at least half of the papers move to the next semester." action={computeResults.bind(null, bs.id, true)}>Publish results</ActionButton>
+            <ActionButton variant="success" icon={Rocket} confirm="Run the promotion engine on published results?" disabled={!bs.results_published_at} action={runPromotion.bind(null, bs.id)}>Re-check promotion</ActionButton>
             <ActionButton variant="secondary" icon={FileBadge} disabled={!bs.results_published_at} action={generateMarksheets.bind(null, bs.id)}>Generate marksheets</ActionButton>
             <ActionDialog title="Backlog exam registration window" description="Creates a backlog exam schedule for this semester and notifies BACKLOG students." trigger={<Button variant="ghost"><CalendarPlus /> Backlog window</Button>} action={createBacklogWindow} submitLabel="Create window">
               <input type="hidden" name="bs" value={bs.id} />
@@ -93,13 +93,19 @@ export default async function ResultsPage({ searchParams }: PageProps<"/admin/re
                       {rows.map((r) => (
                         <TR key={r.enrolment_id}>
                           <TD><div className="font-medium">{r.student}</div><div className="font-mono text-[10px] text-muted-foreground">{r.enrolment_no}</div></TD>
-                          {subjects.map((s) => { const c = r.cells[s.id]; return <TD key={s.id} className="text-xs">{c ? <span className={c.s === "pass" ? "" : "text-destructive"}>{c.i}/{c.e}/<b>{c.t}</b> <Badge variant={c.s === "pass" ? "success" : "destructive"} className="ml-1 px-1.5">{c.g}</Badge></span> : "—"}</TD>; })}
+                          {subjects.map((s) => { const c = r.cells[s.id]; return <TD key={s.id} className="text-xs">{c ? <span className={c.s === "pass" ? "" : "text-destructive"}>{c.i}/{c.e}{c.gr ? <span className="text-success" title="Grace marks">+{c.gr}</span> : null}/<b>{c.t}</b> <Badge variant={c.s === "pass" ? "success" : "destructive"} className="ml-1 px-1.5">{c.g}</Badge></span> : "—"}</TD>; })}
                           <TD className="font-semibold">{r.sgpa ?? "—"}</TD>
                           <TD>{r.credits}</TD>
                           <TD>{r.backlogs}</TD>
                           <TD><StatusBadge status={r.outcome} />{r.override ? <div className="mt-0.5 max-w-[10rem] truncate text-[10px] text-muted-foreground" title={r.override}>override: {r.override}</div> : null}</TD>
                           <TD><StatusBadge status={r.status} />{r.marksheet ? <Link className="ml-1 text-[10px] text-primary hover:underline" href={`/api/admin/certificates/file?bucket=certificates&path=${encodeURIComponent(r.marksheet)}`}>marksheet</Link> : null}</TD>
-                          <TD className="text-right">
+                          <TD className="whitespace-nowrap text-right">
+                            <ActionDialog title={`Grace marks — ${r.student}`} description="Goes to the super admin for approval. Approved marks are added to the total." trigger={<Button size="icon-sm" variant="ghost" aria-label="Propose grace marks"><Sparkles /></Button>} action={requestGrace} submitLabel="Send for approval">
+                              <input type="hidden" name="bs" value={bs.id} /><input type="hidden" name="enrolment_id" value={r.enrolment_id} />
+                              <Field label="Subject" required><Select name="subject_id" required defaultValue={subjects.find((s) => r.cells[s.id]?.s === "fail")?.id ?? ""}><option value="" disabled>Choose…</option>{subjects.filter((s) => r.cells[s.id]).map((s) => <option key={s.id} value={s.id}>{s.code} · total {r.cells[s.id]?.t}</option>)}</Select></Field>
+                              <Field label="Grace marks" required hint="1 to 20"><Input name="marks" type="number" min={0.5} max={20} step={0.5} required /></Field>
+                              <Field label="Remarks" required><Textarea name="remarks" required minLength={5} placeholder="e.g. As per Examination Committee resolution …" /></Field>
+                            </ActionDialog>
                             <ActionDialog title={`Override outcome — ${r.student}`} description="Sets the semester outcome and the enrolment status with your reason (audited)." trigger={<Button size="icon-sm" variant="ghost" aria-label="Override outcome"><Pencil /></Button>} action={overrideOutcome.bind(null, bs.id, r.enrolment_id)} submitLabel="Apply override" variant="destructive">
                               <Field label="Outcome" required><Select name="outcome" defaultValue={r.outcome ?? "promoted"}><option value="promoted">Promoted</option><option value="backlog">Backlog</option></Select></Field>
                               <Field label="Reason" required><Textarea name="reason" placeholder="e.g. Grace marks approved by Examination Committee on …" required minLength={5} /></Field>

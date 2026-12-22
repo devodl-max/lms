@@ -16,7 +16,7 @@ export default async function PaperPrintPage({ params }: PageProps<"/faculty/pap
       <header className="mb-6 flex items-center gap-4 border-b-2 border-primary pb-4">
         <Image src="/brand/ssu-logo.png" alt="Sri Sri University" width={64} height={64} className="h-16 w-16 object-contain" />
         <div>
-          <div className="font-display text-xl font-semibold">Sri Sri University — Online & Distance Learning</div>
+          <div className="font-display text-xl font-semibold">Sri Sri University — Online Learning</div>
           <div className="text-sm">{subject?.code} · {subject?.name}</div>
           <div className="text-lg font-semibold">{p.title}</div>
           <div className="text-sm">Set {p.set_no} · Maximum marks: {p.total_marks}{p.locked ? " · Locked" : " · DRAFT"}</div>

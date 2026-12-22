@@ -322,7 +322,7 @@ export async function buildDocPdf(spec: DocSpec): Promise<Uint8Array> {
 export async function marksheetPdf(input: MarksheetInput) {
   return (await tryPkg("marksheet", input)) ?? buildDocPdf({
     title: `Statement of Marks - Semester ${input.semester}`,
-    subtitle: "Online & Distance Learning Programme",
+    subtitle: "Online Learning Programme",
     kv: [["Student", input.studentName], ["Enrolment ID", input.enrolmentId], ["Programme", input.program], ["Batch", input.batch], ["Issued on", input.issuedAt.slice(0, 10)]],
     table: { headers: ["Code", "Subject", "Credits", "Internal", "External", "Total", "Grade", "Points"], rows: input.rows.map((r) => [r.code, r.subject, r.credits, r.internal, r.external, r.total, r.grade, r.points]) },
     paragraphs: [`SGPA: ${input.sgpa}    Result: ${input.result}${input.cgpa != null ? `    CGPA: ${input.cgpa}` : ""}`],
@@ -333,7 +333,7 @@ export async function marksheetPdf(input: MarksheetInput) {
 export async function certificatePdf(input: CertificateInput) {
   return (await tryPkg("certificate", input)) ?? buildDocPdf({
     title: input.type === "degree" ? "Degree Certificate" : "Provisional Certificate",
-    subtitle: "Awarded under the Online & Distance Learning mode recognised by UGC (DEB)",
+    subtitle: "Awarded under the Online Learning mode recognised by UGC (DEB)",
     paragraphs: [
       `This is to certify that ${input.studentName} (Enrolment ID ${input.enrolmentId}) has ${input.type === "degree" ? "been awarded the degree of" : "successfully completed all requirements of"} ${input.program}, batch ${input.batch}, with a CGPA of ${input.cgpa}.`,
       `Issued on ${input.issuedAt.slice(0, 10)}. Certificate token ${input.qrToken}. Verify authenticity at ${input.verifyUrl}.`,

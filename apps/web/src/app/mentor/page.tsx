@@ -6,6 +6,9 @@ import { Progress, Avatar } from "@/components/ui/primitives";
 import { requireRole } from "@/lib/auth";
 import { getLearners, mentorCap, interactionsThisMonth, mentorSessions } from "@/lib/mentor";
 import { cn, fmtDateTime, fromNow } from "@/lib/utils";
+import { createAdminClient } from "@/lib/supabase/server";
+import { StackBar } from "@/components/viz";
+import { HeartHandshake, UserX } from "lucide-react";
 
 export const metadata: Metadata = { title: "Mentor dashboard" };
 
@@ -15,6 +18,9 @@ export default async function MentorDashboard() {
   const atRisk = learners.filter((l) => l.risk.level === "high");
   const medium = learners.filter((l) => l.risk.level === "medium");
   const loadPct = Math.min(100, Math.round((100 * learners.length) / cap));
+  const away = learners.filter((l) => !l.last_login_at || Date.now() - Date.parse(l.last_login_at) > 7 * 86_400_000);
+  const { data: adv } = await createAdminClient().from("mentor_advice").select("id, advice, created_at, student_id, faculty:profiles!mentor_advice_faculty_id_fkey(full_name), student:profiles!mentor_advice_student_id_fkey(full_name), subjects(code)").eq("mentor_id", user.id).eq("status", "open").order("created_at", { ascending: false }).limit(8);
+  const advice = (adv ?? []) as unknown as { id: string; advice: string; created_at: string; student_id: string; faculty: { full_name: string } | null; student: { full_name: string } | null; subjects: { code: string } | null }[];
   return (
     <>
       <PageHeader title={`Namaste, ${user.full_name.split(" ")[0] || "Mentor"}`} subtitle="Your learners, their risk flags and your next sessions." icon={Users} image="/brand/ssu-iconic-building-wide.webp" />
@@ -31,6 +37,26 @@ export default async function MentorDashboard() {
         <StatCard label="Upcoming sessions" value={sessions.length} icon={Video} tone="muted" hint={sessions[0] ? fromNow(sessions[0].starts_at) : "none scheduled"} href="/mentor/sessions" />
       </div>
 
+      {learners.length ? (
+        <div className="ssu-card mt-4 grid items-center gap-4 p-4 md:grid-cols-[1fr_auto]">
+          <StackBar label="Mentees by risk" parts={[{ label: "On track", value: learners.length - atRisk.length - medium.length, tone: 4 }, { label: "Watch", value: medium.length, tone: 3 }, { label: "High risk", value: atRisk.length, tone: 1 }]} />
+          <Link href="/mentor/learners?inactive=1" className="flex items-center gap-2 text-sm"><UserX className="h-4 w-4 text-primary" aria-hidden /><b>{away.length}</b> away 7+ days</Link>
+        </div>
+      ) : null}
+
+      {advice.length ? (
+        <Section title="Advice from teachers" description="Teachers flagged these learners for you." className="mt-6">
+          <ul className="grid gap-2 md:grid-cols-2" data-testid="mentor-advice">
+            {advice.map((a) => (
+              <li key={a.id}><Link href={`/mentor/learners/${a.student_id}`} className="ssu-card flex gap-3 p-3 hover:shadow-md">
+                <HeartHandshake className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
+                <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{a.student?.full_name} <span className="font-normal text-muted-foreground">· from {a.faculty?.full_name}{a.subjects ? ` (${a.subjects.code})` : ""}</span></span><span className="line-clamp-2 text-sm text-muted-foreground">{a.advice}</span><span className="text-[11px] text-muted-foreground">{fromNow(a.created_at)}</span></span>
+              </Link></li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <ActionTile title="My learners" description="Risk flags, progress" icon={Users} href="/mentor/learners" image="/brand/ssu-iconic-building-wide.webp" />
         <ActionTile title="Log interaction" description="Call, email, chat, meeting" icon={NotebookPen} href="/mentor/interactions" tone="gold" />
@@ -41,7 +67,7 @@ export default async function MentorDashboard() {
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <Section title="Needs attention" description="Highest dropout-risk learners first." actions={<Link href="/mentor/learners" className="text-sm font-semibold text-primary">All learners <ArrowRight className="inline h-4 w-4" /></Link>}>
           {learners.length === 0 ? (
-            <EmptyState icon={Users} title="No learners assigned yet" description="Admins assign learners automatically at enrolment (least-loaded mentor under the cap)." />
+            <EmptyState icon={Users} title="No learners assigned yet" description="Learners are allocated at random among mentors when they enrol." />
           ) : atRisk.length + medium.length === 0 ? (
             <EmptyState icon={AlertTriangle} title="Everyone is on track" description="No learner is flagged medium or high risk right now." />
           ) : (

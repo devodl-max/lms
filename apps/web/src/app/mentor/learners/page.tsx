@@ -19,7 +19,7 @@ export default async function LearnersPage({ searchParams }: PageProps<"/mentor/
   const q = typeof sp.q === "string" ? sp.q.toLowerCase() : "";
   const risk = typeof sp.risk === "string" ? sp.risk : "";
   const all = await getLearners(user.id);
-  const list = all.filter((l) => (!q || l.full_name.toLowerCase().includes(q) || (l.email ?? "").includes(q) || (l.enrolment?.enrolment_id ?? "").toLowerCase().includes(q)) && (!risk || l.risk.level === risk));
+  const list = all.filter((l) => (!q || l.full_name.toLowerCase().includes(q) || (l.email ?? "").includes(q) || (l.enrolment?.enrolment_id ?? "").toLowerCase().includes(q)) && (!risk || l.risk.level === risk) && (sp.inactive !== "1" || !l.last_login_at || Date.now() - Date.parse(l.last_login_at) > 7 * 86_400_000));
   return (
     <>
       <PageHeader title="My learners" subtitle={`${all.length} assigned · ${all.filter((l) => l.risk.level === "high").length} high risk`} icon={Users} />

@@ -259,7 +259,7 @@ function LiveClassDialog({ open, onClose, subjectId, chapter, batchSemesters }: 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent title="Schedule a live class" description="Creates the class with a Teams link and notifies the students of the batch. Times are IST.">
-        {batchSemesters.length === 0 ? <p className="rounded-lg bg-gold/15 p-3 text-sm">No batch is running this subject's semester yet. Create the batch semester under Batches first.</p> : null}
+        {batchSemesters.length === 0 ? <p className="rounded-lg bg-gold/15 p-3 text-sm">No batch is running this subject&apos;s semester yet. Create the batch semester under Batches first.</p> : null}
         <Field label="Title" required><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
         <Field label="Batch" required><Select value={f.batch_semester_id} onChange={(e) => setF({ ...f, batch_semester_id: e.target.value })}>{batchSemesters.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</Select></Field>
         <div className="grid gap-3 sm:grid-cols-3">

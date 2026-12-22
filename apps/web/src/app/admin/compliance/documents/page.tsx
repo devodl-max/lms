@@ -28,7 +28,7 @@ export default async function ComplianceDocumentsPage({ searchParams }: PageProp
 
   return (
     <div>
-      <PageHeader title="Policy documents" subtitle="Drafts and approved versions of every policy the UGC checklist asks for. Published at /policies." icon={FileText}
+      <PageHeader title="Policy documents" subtitle="Drafts and approved versions of every policy the compliance check asks for. Published at /policies." icon={FileText}
         actions={<Button asChild variant="gold" size="sm"><Link href="/admin/compliance/documents?new=1"><Plus /> New document</Link></Button>} />
       <ComplianceTabs active="/admin/compliance/documents" />
 

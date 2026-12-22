@@ -82,7 +82,7 @@ export function firstInstalment(feeStructure: Json | null, feeHeads: Pick<Tables
 export { checkEligibility, eligibilitySummary, normalizeCriteria } from "@/lib/eligibility";
 
 /* ------------------------------------------------------------------ consent & policy docs */
-const BUILTIN_CONSENT = `**Declaration and consent — Sri Sri University Online & Distance Learning (v${CONSENT_VERSION})**
+const BUILTIN_CONSENT = `**Declaration and consent — Sri Sri University Online Learning (v${CONSENT_VERSION})**
 
 I, the applicant, declare that the information and documents I have provided are true and complete. I understand that any false statement may lead to cancellation of my admission or degree.
 

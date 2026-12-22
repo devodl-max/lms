@@ -39,7 +39,7 @@ export default async function RetentionPage({ searchParams }: PageProps<"/admin/
         <StatCard label="Earliest purge date" value={earliest ? fmtDate(earliest) : "—"} icon={Trash} tone="muted" />
       </div>
 
-      <Section title="Retention rules" description="UGC-mandated rules are locked to a 5-year minimum.">
+      <Section title="Retention rules" description="Mandatory rules are locked to a 5-year minimum.">
         <RetentionTable rows={rules ?? []} />
       </Section>
 

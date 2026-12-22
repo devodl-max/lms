@@ -54,16 +54,19 @@ export async function logActivity(action: string, entityType?: string, entityId?
   }
 }
 
-/** CAPTCHA verification. Provider is NEXT_PUBLIC_CAPTCHA_PROVIDER: mock | turnstile | hcaptcha */
+/**
+ * CAPTCHA verification: Cloudflare Turnstile or hCaptcha when their keys are configured, otherwise the built-in
+ * proof-of-work check (lib/captcha.ts). There is no bypass or mock mode.
+ */
 export async function verifyCaptcha(token: string | null | undefined): Promise<boolean> {
-  const provider = process.env.NEXT_PUBLIC_CAPTCHA_PROVIDER ?? "mock";
-  if (provider === "mock") return !!token; // mock widget issues a token after a human-style check
-  const secret = process.env.CAPTCHA_SECRET_KEY ?? "";
-  const url = provider === "turnstile" ? "https://challenges.cloudflare.com/turnstile/v0/siteverify" : "https://hcaptcha.com/siteverify";
+  const provider = process.env.NEXT_PUBLIC_CAPTCHA_PROVIDER;
+  const secret = process.env.CAPTCHA_SECRET_KEY;
+  if (!process.env.NEXT_PUBLIC_CAPTCHA_SITE_KEY || (provider !== "turnstile" && provider !== "hcaptcha")) return (await import("@/lib/captcha")).verifySolution(token);
+  if (!secret) return false;
   try {
+    const url = provider === "turnstile" ? "https://challenges.cloudflare.com/turnstile/v0/siteverify" : "https://hcaptcha.com/siteverify";
     const res = await fetch(url, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ secret, response: token ?? "" }) });
-    const json = (await res.json()) as { success: boolean };
-    return !!json.success;
+    return !!((await res.json()) as { success: boolean }).success;
   } catch {
     return false;
   }

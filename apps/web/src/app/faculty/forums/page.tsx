@@ -23,12 +23,13 @@ export default async function ForumsPage({ searchParams }: PageProps<"/faculty/f
   if (flag === "pinned") query = query.eq("pinned", true);
   if (flag === "locked") query = query.eq("locked", true);
   if (flag === "unanswered") query = query.eq("reply_count", 0);
-  const { data: threads } = await query;
+  const [{ data: threads }, { data: modules }] = await Promise.all([query, ids.length ? supabase.from("modules").select("id, title, order, subject_id").in("subject_id", ids).order("order") : Promise.resolve({ data: [] as { id: string; title: string; order: number; subject_id: string }[] })]);
   const rows = threads ?? [];
 
   return (
     <div>
-      <PageHeader title="Discussion Forum" subtitle="Course-wise discussion threads for your subjects. Pin, lock, reply and moderate." icon={MessageSquare} crumbs={[{ label: "Faculty", href: "/faculty" }, { label: "Discussion Forum" }]} actions={<NewThread subjects={subjects.map((s) => ({ id: s.id, code: s.code, name: s.name }))} />} />
+      <PageHeader title="Discussion Forum" subtitle="Course-wise discussion threads for your subjects. Pin, lock, reply and moderate." icon={MessageSquare} crumbs={[{ label: "Faculty", href: "/faculty" }, { label: "Discussion Forum" }]} actions={<NewThread subjects={subjects.map((s) => ({ id: s.id, code: s.code, name: s.name }))} modules={modules ?? []} />} />
+      {sp.gone === "1" ? <p role="status" data-testid="thread-gone" className="mb-4 rounded-xl border border-gold/50 bg-gold/10 px-4 py-2 text-sm">That discussion has been removed. Here are the current threads.</p> : null}
       <div className="mb-6 grid grid-cols-3 gap-3">
         <StatCard label="Threads" value={rows.length} icon={MessagesSquare} />
         <StatCard label="Unanswered" value={rows.filter((t) => t.reply_count === 0).length} icon={MessageSquare} tone={rows.some((t) => t.reply_count === 0) ? "gold" : "muted"} />

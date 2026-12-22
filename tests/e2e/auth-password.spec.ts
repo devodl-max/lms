@@ -23,6 +23,7 @@ async function signIn(page: import("@playwright/test").Page, password: string) {
   await form.locator('input[name="email"]').fill(email);
   await form.locator('input[name="password"]').fill(password);
   await form.getByRole("checkbox").check();
+  await expect(form.getByTestId("captcha")).toHaveAttribute("data-state", "ok", { timeout: 30_000 });
   await form.getByRole("button", { name: /sign in/i }).click();
 }
 
@@ -32,6 +33,7 @@ test("forgot password answers the same for any email (no account enumeration)", 
   await expect(page).toHaveURL(/\/forgot-password/);
   await page.getByLabel(/Email/).fill("nobody.here@example.com");
   await page.getByRole("checkbox").check();
+  await expect(page.getByTestId("captcha")).toHaveAttribute("data-state", "ok", { timeout: 30_000 });
   await page.getByRole("button", { name: /send reset link/i }).click();
   await expect(page.getByRole("status")).toContainText(/If an account exists/);
 });

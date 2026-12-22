@@ -34,22 +34,25 @@ export async function computeResults(bs: string, publish: boolean): Promise<Acti
     }
     await admin.from("batch_semesters").update({ results_published_at: new Date().toISOString() }).eq("id", bs);
   }
+  let promo = "";
+  if (publish) {
+    // Rule 41: learners who clear at least the programme's pass share of papers move up straight away.
+    try { const { counts } = await promote(admin, user.id, { ...info, published_at: new Date().toISOString() }); promo = ` · moved up ${(counts.ACTIVE ?? 0) + (counts.PROMOTED ?? 0)}, backlog ${counts.BACKLOG ?? 0}`; } catch (e) { promo = ` · promotion failed: ${(e as Error).message}`; }
+  }
   await audit(publish ? "admin.results.publish" : "admin.results.compute", "batch_semester", bs, { processed: n, notified });
   revalidatePath("/admin/results");
-  return ok(publish ? `Published results for ${n} students; ${notified} notified` : `Computed results for ${n} students (preview, not published)`);
+  return ok(publish ? `Published results for ${n} students; ${notified} notified${promo}` : `Computed results for ${n} students (preview, not published)`);
 }
 
-export async function runPromotion(bs: string): Promise<ActionResult> {
-  const { admin, user } = await adminCtx();
-  if (!uuid.safeParse(bs).success) return fail("Invalid semester");
-  const info = await bsInfo(admin, bs);
-  if (!info) return fail("Batch-semester not found");
-  if (!info.published_at) return fail("Publish results before running promotion");
+type Admin = Awaited<ReturnType<typeof adminCtx>>["admin"];
+
+/** Runs the promotion engine for a published semester and tells each learner whose status changed. */
+async function promote(admin: Admin, actor: string, info: NonNullable<Awaited<ReturnType<typeof bsInfo>>>) {
+  const bs = info.id;
   const { data: before } = await admin.from("enrolments").select("id, student_id, status, current_semester").eq("batch_id", info.batch_id).eq("current_semester", info.number);
-  const { data: n, error } = await admin.rpc("run_promotion", { p_batch_semester_id: bs, p_actor: user.id });
-  if (error) return fail(error.message);
+  const { data: n, error } = await admin.rpc("run_promotion", { p_batch_semester_id: bs, p_actor: actor });
+  if (error) throw new Error(error.message);
   const { data: enr } = await admin.from("enrolments").select("id, student_id, status, current_semester").eq("batch_id", info.batch_id);
-  // Tell each learner the outcome: promoted (next semester open), backlog, or all semesters complete.
   const programName = info.program?.name ?? "your programme";
   const after = new Map((enr ?? []).map((e) => [e.id, e]));
   for (const b of before ?? []) {
@@ -63,8 +66,70 @@ export async function runPromotion(bs: string): Promise<ActionResult> {
   }
   const counts = (enr ?? []).reduce<Record<string, number>>((a, e) => ({ ...a, [e.status]: (a[e.status] ?? 0) + 1 }), {});
   await audit("admin.promotion.run", "batch_semester", bs, { processed: n, counts });
-  revalidatePath("/admin/results");
-  return ok(`Promotion engine processed ${n} students · ACTIVE/PROMOTED ${(counts.ACTIVE ?? 0) + (counts.PROMOTED ?? 0)} · BACKLOG ${counts.BACKLOG ?? 0} · DEGREE_ELIGIBLE ${counts.DEGREE_ELIGIBLE ?? 0}`, counts);
+  return { n: Number(n ?? 0), counts };
+}
+
+export async function runPromotion(bs: string): Promise<ActionResult> {
+  const { admin, user } = await adminCtx();
+  if (!uuid.safeParse(bs).success) return fail("Invalid semester");
+  const info = await bsInfo(admin, bs);
+  if (!info) return fail("Batch-semester not found");
+  if (!info.published_at) return fail("Publish results before running promotion");
+  try {
+    const { n, counts } = await promote(admin, user.id, info);
+    revalidatePath("/admin/results");
+    return ok(`Promotion checked for ${n} students · moved up ${(counts.ACTIVE ?? 0) + (counts.PROMOTED ?? 0)} · backlog ${counts.BACKLOG ?? 0} · degree eligible ${counts.DEGREE_ELIGIBLE ?? 0}`, counts);
+  } catch (e) { return fail((e as Error).message); }
+}
+
+const graceSchema = z.object({ bs: uuid, enrolment_id: uuid, subject_id: uuid, marks: z.coerce.number().positive("Marks must be more than 0").max(20, "At most 20 grace marks"), remarks: z.string().trim().min(5, "Write why grace marks are given").max(500) });
+
+/** An admin proposes grace marks; a super admin (not the same person) approves them before they count. */
+export async function requestGrace(fd: FormData): Promise<ActionResult> {
+  const { admin, user } = await adminCtx();
+  const p = graceSchema.safeParse(formObject(fd));
+  if (!p.success) return fail(p.error.issues[0]?.message ?? "Check the form");
+  const { bs, ...d } = p.data;
+  const { data: r } = await admin.from("results").select("id, status").eq("enrolment_id", d.enrolment_id).eq("batch_semester_id", bs).eq("subject_id", d.subject_id).maybeSingle();
+  if (!r) return fail("Compute results first");
+  if (!["pass", "fail"].includes(r.status)) return fail("Grace marks need an exam result");
+  const { error } = await admin.from("grace_marks").insert({ ...d, batch_semester_id: bs, requested_by: user.id });
+  if (error) return fail(error.code === "23505" ? "A request for this subject is already waiting" : error.message);
+  const [{ data: supers }, { data: e }, { data: sub }] = await Promise.all([
+    admin.from("profiles").select("id").contains("roles", ["super_admin"]).eq("is_active", true).neq("id", user.id),
+    admin.from("enrolments").select("profiles!enrolments_student_id_fkey(full_name)").eq("id", d.enrolment_id).maybeSingle(),
+    admin.from("subjects").select("code").eq("id", d.subject_id).maybeSingle(),
+  ]);
+  const student = (e?.profiles as unknown as { full_name: string } | null)?.full_name ?? "a learner";
+  if (supers?.length) await notifyUsers(admin, supers.map((x) => x.id), "grace_requested", { marks: d.marks, by: user.full_name, student, subject: sub?.code ?? "", message: d.remarks }, { link: "/admin/results/grace" });
+  await audit("admin.grace.request", "results", r.id, { marks: d.marks });
+  revalidatePath("/admin/results/grace");
+  return ok("Sent to the super admin for approval");
+}
+
+export async function decideGrace(id: string, approve: boolean, fd: FormData): Promise<ActionResult> {
+  const { admin, user } = await adminCtx();
+  if (!user.roles.includes("super_admin")) return fail("Only a super admin can decide grace marks");
+  if (!uuid.safeParse(id).success) return fail("Invalid request");
+  const note = String(fd.get("note") ?? "").trim().slice(0, 500) || undefined;
+  const { data: g } = await admin.from("grace_marks").select("enrolment_id, batch_semester_id, marks, subject_id, requested_by, enrolments(student_id, profiles!enrolments_student_id_fkey(full_name)), subjects(code)").eq("id", id).maybeSingle();
+  if (!g) return fail("Request not found");
+  const { error } = await admin.rpc("decide_grace_marks", { p_id: id, p_approve: approve, p_actor: user.id, p_note: note });
+  if (error) return fail(error.message);
+  await notifyUsers(admin, [g.requested_by], "grace_decided", { marks: g.marks, subject: (g.subjects as unknown as { code: string }).code, student: (g.enrolments as unknown as { profiles: { full_name: string } | null }).profiles?.full_name ?? "", decision: approve ? "approved" : "not approved", message: note ? `Note: ${note}` : "" }, { link: "/admin/results/grace" });
+  let extra = "";
+  if (approve) {
+    const info = await bsInfo(admin, g.batch_semester_id);
+    if (info?.published_at) {
+      await admin.from("results").update({ published: true }).eq("enrolment_id", g.enrolment_id).eq("batch_semester_id", g.batch_semester_id).eq("subject_id", g.subject_id);
+      const student = (g.enrolments as unknown as { student_id: string }).student_id;
+      await notifyUsers(admin, [student], "result_revised", { subject: (g.subjects as unknown as { code: string }).code, name: (g.enrolments as unknown as { profiles: { full_name: string } | null }).profiles?.full_name ?? "Learner" }, { link: "/student/results" });
+      try { await promote(admin, user.id, info); extra = " Promotion re-checked."; } catch (e) { extra = ` Promotion could not run: ${(e as Error).message}`; }
+    }
+  }
+  await audit(approve ? "admin.grace.approve" : "admin.grace.reject", "grace_marks", id, { marks: g.marks });
+  revalidatePath("/admin/results/grace"); revalidatePath("/admin/results");
+  return ok((approve ? "Approved. The result is updated." : "Rejected.") + extra);
 }
 
 const overrideSchema = z.object({ outcome: z.enum(["promoted", "backlog"]), reason: z.string().min(5).max(500) });

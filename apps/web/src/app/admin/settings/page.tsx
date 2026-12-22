@@ -37,7 +37,7 @@ export default async function SettingsPage() {
   const tagline = get<string>("tagline", "");
   const founder = get("content_founder", { title: "Our Founder", name: "Gurudev Sri Sri Ravi Shankar", body_md: "", quote: "", about_url: "https://srisriuniversity.edu.in/", image: "/brand/founder-gurudev.webp", approved: false });
   const pattern = get<string>("enrolment_id_pattern", "SSU/OL/{PROGRAM}/{YEAR}/{SEQ:4}");
-  const sessionLimits = get("session_limits", { max_sessions: 3, idle_minutes: 60 });
+  const sessionLimits = get("session_limits", { max_sessions: 3, idle_minutes: 240 });
   const concurrent = get("concurrent_users", { design: 5000, tested: 2000 });
   const server = get("server_location", { provider: "Supabase (AWS)", region: "ap-south-1 (Mumbai, India)", cdn: "Vercel Edge Network", dr_region: "" });
   const sec = (k: string) => process.env[k];
@@ -116,7 +116,7 @@ export default async function SettingsPage() {
                 <Field label="Join button lead (minutes)" required><Input type="number" name="join_button_lead_minutes" defaultValue={get("join_button_lead_minutes", 15)} min={0} max={120} required /></Field>
                 <Field label="Inactive-days threshold" required hint="Nudges + dropout risk"><Input type="number" name="inactive_days_threshold" defaultValue={get("inactive_days_threshold", 7)} min={1} max={90} required /></Field>
                 <Field label="Max concurrent sessions / user" required hint="Older devices are signed out at the next sign-in"><Input type="number" name="max_sessions" defaultValue={sessionLimits.max_sessions} min={1} max={10} required /></Field>
-                <Field label="Idle timeout (minutes)" required hint="Signed out after this long without activity (1-minute warning)"><Input type="number" name="idle_minutes" defaultValue={sessionLimits.idle_minutes} min={5} max={720} required /></Field>
+                <Field label="Idle timeout (minutes)" required hint="Signed out after this long without activity (minimum 30). Playing a video counts as activity."><Input type="number" name="idle_minutes" defaultValue={sessionLimits.idle_minutes} min={5} max={720} required /></Field>
                 <Field label="Re-evaluation window (days)" required hint="After results are published"><Input type="number" name="re_evaluation_window_days" defaultValue={get("re_evaluation_window_days", 15)} min={1} max={90} required /></Field>
                 <Field label="Concurrent users — design capacity" required><Input type="number" name="design" defaultValue={concurrent.design} min={1} required /></Field>
                 <Field label="Concurrent users — load-tested" required><Input type="number" name="tested" defaultValue={concurrent.tested} min={0} required /></Field>

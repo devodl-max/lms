@@ -79,7 +79,7 @@ export async function remindersJob(ctx: JobContext, opts: { daily?: boolean } = 
             userId: uid,
             templateKey: "class_reminder",
             vars: { when, subject, time: fmtIST(s.starts_at) },
-            link: `/student/classes/${s.id}`,
+            link: uid === s.faculty_id ? "/faculty/sessions" : "/student/classes",
             dedupe: { session_id: s.id, window: w.key },
             payload: { subject_id: s.subject_id, starts_at: s.starts_at },
             fallback: { title: `Live class in ${when} - ${subject}` },
@@ -148,6 +148,46 @@ export async function remindersJob(ctx: JobContext, opts: { daily?: boolean } = 
       }
     }
 
+    if (opts.daily) Object.assign(counts, await inactiveLearners(ctx, now));
     return counts;
   });
+}
+
+/**
+ * Daily: tells each mentor about mentees who have not signed in for `inactive_days_threshold` days (default 7).
+ * One alert per learner per week (deduplicated on the notification payload).
+ */
+async function inactiveLearners(ctx: JobContext, now: Date): Promise<{ inactive_alerts: number; inactive_skipped: number }> {
+  const { data: setting } = await ctx.db.from("platform_settings").select("value").eq("key", "inactive_days_threshold").maybeSingle();
+  const days = Math.max(1, Number(setting?.value ?? 7) || 7);
+  const cutoff = addMs(now, -days * DAY).toISOString();
+  const { data: assigns } = await ctx.db.from("mentor_assignments").select("mentor_id, student_id").eq("active", true);
+  const mentorOf = new Map(((assigns ?? []) as { mentor_id: string; student_id: string }[]).map((a) => [a.student_id, a.mentor_id]));
+  const ids = [...mentorOf.keys()];
+  let sent = 0, skipped = 0;
+  for (let i = 0; i < ids.length; i += 500) {
+    const chunk = ids.slice(i, i + 500);
+    const [{ data: ppl }, { data: enr }] = await Promise.all([
+      ctx.db.from("profiles").select("id, full_name, last_login_at, created_at").in("id", chunk).or(`last_login_at.is.null,last_login_at.lt.${cutoff}`),
+      ctx.db.from("enrolments").select("student_id, enrolment_id").in("student_id", chunk).in("status", [...ACTIVE_STUDENT_STATUSES]),
+    ]);
+    const enrNo = new Map(((enr ?? []) as { student_id: string; enrolment_id: string }[]).map((e) => [e.student_id, e.enrolment_id]));
+    for (const p of (ppl ?? []) as { id: string; full_name: string; last_login_at: string | null; created_at: string }[]) {
+      if (!enrNo.has(p.id)) continue;
+      const since = p.last_login_at ?? p.created_at;
+      if (since > cutoff) continue;
+      const away = Math.floor((now.getTime() - new Date(since).getTime()) / DAY);
+      const r = await dispatchNotification(ctx, {
+        userId: mentorOf.get(p.id)!,
+        templateKey: "learner_inactive",
+        vars: { name: p.full_name, enrolment_id: enrNo.get(p.id)!, days: away },
+        link: `/mentor/learners/${p.id}`,
+        dedupe: { student_id: p.id, week: Math.floor(now.getTime() / (7 * DAY)) },
+        fallback: { title: "{{name}} has not signed in for {{days}} days" },
+        channels: ["dashboard", "email"],
+      });
+      if (r.skipped) skipped++; else sent++;
+    }
+  }
+  return { inactive_alerts: sent, inactive_skipped: skipped };
 }

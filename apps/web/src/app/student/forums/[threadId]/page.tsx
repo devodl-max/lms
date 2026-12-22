@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import type { DirectoryRow } from "@/lib/directory";
 import { MessageSquare, Star, Lock, ThumbsUp, Reply, Pin } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -21,7 +21,7 @@ export default async function ThreadPage({ params }: PageProps<"/student/forums/
   const { enrolment, readOnly } = await getStudentContext();
   const supabase = await createClient();
   const { data: t } = await supabase.from("forum_threads").select("*").eq("id", threadId).maybeSingle();
-  if (!t) notFound();
+  if (!t) redirect("/student/forums?gone=1"); // removed thread (e.g. from an old notification)
   const [{ data: posts }, { data: subject }] = await Promise.all([
     supabase.from("forum_posts").select("id, author_id, parent_id, body, likes, faculty_pinned, created_at").eq("thread_id", threadId).order("created_at"),
     t.subject_id ? supabase.from("subjects").select("id, code, name").eq("id", t.subject_id).maybeSingle() : Promise.resolve({ data: null }),

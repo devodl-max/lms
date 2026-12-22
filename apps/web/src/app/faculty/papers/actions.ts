@@ -36,7 +36,7 @@ async function loadPaper(id: string) {
 
 async function generate(subjectId: string, sections: PaperSection[], current: string[][] = [], only?: number) {
   const supabase = await createClient();
-  const { data: pool } = await supabase.from("question_bank").select("id, type, difficulty, chapter_id, marks").eq("subject_id", subjectId).is("deleted_at", null).limit(3000);
+  const { data: pool } = await supabase.from("question_bank").select("id, type, difficulty, chapter_id, marks").eq("subject_id", subjectId).is("deleted_at", null).eq("exam_only", false).limit(3000);
   const all = pool ?? [];
   const layout: string[][] = sections.map((_, i) => current[i] ?? []);
   const used = new Set(layout.flatMap((l, i) => (only == null || i !== only ? l : [])));

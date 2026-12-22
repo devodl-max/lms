@@ -40,7 +40,7 @@ export async function GET(_req: NextRequest, ctx: RouteContext<"/api/idcard/[enr
     bytes = null;
   }
   if (!bytes) {
-    bytes = await simplePdf("Student identity card", `Online & Distance Learning · valid till ${fmtDate(validTill)}`, [
+    bytes = await simplePdf("Student identity card", `Online Learning · valid till ${fmtDate(validTill)}`, [
       ["Name", profile?.full_name ?? ""],
       ["Enrolment ID", e.enrolment_id],
       ["Programme", program ? `${program.name} (${program.code})` : ""],

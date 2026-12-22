@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Users, Mail, Phone, GraduationCap, Wallet, History, Activity, BookOpen, Award, AlertTriangle, IdCard, CalendarCheck } from "lucide-react";
+import { Users, Mail, Phone, GraduationCap, Wallet, History, Activity, BookOpen, Award, AlertTriangle, IdCard, CalendarCheck , Sparkles } from "lucide-react";
 import { PageHeader, StatCard, EmptyState, Table, THead, TBody, TR, TH, TD } from "@/components/ui/blocks";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/badge";
@@ -77,7 +77,7 @@ export default async function StudentPage({ params }: PageProps<"/admin/students
       <PageHeader
         title={p?.full_name ?? "Student"} subtitle={`${enr.programs?.name} · ${enr.batches?.intake_label} · Semester ${enr.current_semester}`} icon={Users}
         crumbs={[{ label: "Students", href: "/admin/students" }, { label: enr.enrolment_id }]}
-        actions={<StatusBadge status={enr.status} className="bg-white/90 text-sm" />}
+        actions={<><Link href={`/admin/students/${enrolmentId}/insights`} className="inline-flex items-center gap-1.5 rounded-lg bg-gold px-3 py-1.5 text-sm font-semibold text-ink" data-testid="insights-link"><Sparkles className="h-4 w-4" /> Learning dashboard</Link><StatusBadge status={enr.status} className="bg-white/90 text-sm" /></>}
       />
 
       <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">

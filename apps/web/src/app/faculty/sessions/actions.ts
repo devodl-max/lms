@@ -73,7 +73,7 @@ export async function setSessionStatus(input: unknown) {
       const { data: bs } = await supabase.from("batch_semesters").select("batch_id").eq("id", session.batch_semester_id).maybeSingle();
       if (bs) {
         const { data: students } = await supabase.from("enrolments").select("student_id").eq("batch_id", bs.batch_id).limit(2000);
-        await notifyUsers((students ?? []).map((s) => s.student_id), { type: "class_cancelled", title: `Class cancelled: ${session.title ?? "Live session"}`, body: `The session on ${new Date(session.starts_at).toLocaleString("en-IN")} has been cancelled.`, link: "/student/sessions", channels: ["dashboard", "sms"] });
+        await notifyUsers((students ?? []).map((s) => s.student_id), { type: "class_cancelled", title: `Class cancelled: ${session.title ?? "Live session"}`, body: `The session on ${new Date(session.starts_at).toLocaleString("en-IN")} has been cancelled.`, link: "/student/classes", channels: ["dashboard", "sms"] });
       }
     }
     revalidate(p.id);
@@ -150,7 +150,7 @@ export async function createGuestSession(input: unknown) {
       } catch (e) { console.warn("[faculty] meeting creation failed", (e as Error).message); }
     }
     const { data: students } = await supabase.from("enrolments").select("student_id").eq("batch_id", bs.batch_id).limit(2000);
-    await notifyUsers((students ?? []).map((s) => s.student_id), { type: "guest_session", title: `Expert session: ${p.title}`, body: `${p.guest_name} · ${new Date(p.starts_at).toLocaleString("en-IN")}`, link: "/student/sessions", channels: ["dashboard", "email"] });
+    await notifyUsers((students ?? []).map((s) => s.student_id), { type: "guest_session", title: `Expert session: ${p.title}`, body: `${p.guest_name} · ${new Date(p.starts_at).toLocaleString("en-IN")}`, link: "/student/classes", channels: ["dashboard", "email"] });
     await logActivity("session.update", "session", data.id, { guest: true, guest_name: p.guest_name });
     revalidate(data.id);
     return okay({ id: data.id });

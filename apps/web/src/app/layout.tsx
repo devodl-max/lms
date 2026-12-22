@@ -9,7 +9,7 @@ const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["lati
 
 export const metadata: Metadata = {
   title: { default: "SSU Online | Sri Sri University", template: "%s | SSU Online" },
-  description: "Sri Sri University Online & Distance Learning portal — apply, learn live, take exams and earn a verifiable degree.",
+  description: "Sri Sri University Online Learning portal — apply, learn live, take exams and earn a verifiable degree.",
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3100"),
   openGraph: { type: "website", siteName: "SSU Online", title: "SSU Online | Sri Sri University" },
   twitter: { card: "summary_large_image" },

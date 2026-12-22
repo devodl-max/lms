@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { fromNow, cn } from "@/lib/utils";
 import { markAllRead, markRead } from "./actions";
 import { updateNotificationPrefs } from "../profile/actions";
+import { resolveNotificationLink } from "@/lib/notification-link";
 
 export default async function NotificationsPage() {
   const user = await requireUser();
@@ -42,7 +43,7 @@ export default async function NotificationsPage() {
                 </div>
                 {n.body ? <p className="text-sm text-muted-foreground">{n.body}</p> : null}
                 <div className="mt-2 flex gap-2">
-                  {n.link ? <Button asChild size="sm" variant="outline"><Link href={n.link}>Open</Link></Button> : null}
+                  {n.link ? <Button asChild size="sm" variant="outline"><Link href={resolveNotificationLink(n.link, user.roles)}>Open</Link></Button> : null}
                   {!n.read_at ? (
                     <form action={markRead}><input type="hidden" name="id" value={n.id} /><Button size="sm" variant="ghost" type="submit">Mark read</Button></form>
                   ) : null}

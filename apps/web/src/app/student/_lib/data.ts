@@ -139,7 +139,7 @@ export async function simplePdf(title: string, lines: string[]): Promise<Uint8Ar
   let page = doc.addPage([595, 842]);
   const maroon = rgb(0.604, 0.231, 0.18);
   page.drawRectangle({ x: 0, y: 782, width: 595, height: 60, color: maroon });
-  page.drawText("Sri Sri University - Online & Distance Learning", { x: 40, y: 805, size: 14, font: bold, color: rgb(1, 1, 1) });
+  page.drawText("Sri Sri University - Online Learning", { x: 40, y: 805, size: 14, font: bold, color: rgb(1, 1, 1) });
   page.drawText((await getBranding()).tagline, { x: 40, y: 789, size: 9, font, color: rgb(0.97, 0.87, 0.7) });
   page.drawText(title, { x: 40, y: 740, size: 20, font: bold, color: maroon });
   let y = 705;

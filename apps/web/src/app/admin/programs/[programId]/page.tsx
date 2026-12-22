@@ -67,7 +67,7 @@ export default async function ProgramPage({ params, searchParams }: PageProps<"/
   const fs = parseFeeStructure(program.fee_structure);
   const elig = (program.eligibility_criteria ?? {}) as { required_level?: string; min_percent?: number; allowed_boards?: string[]; min_age?: number; notes?: string };
   const w = (program.internal_weightage ?? {}) as Record<string, number>;
-  const pr = (program.promotion_rules ?? {}) as { min_credit_percent?: number; max_backlogs?: number; no_fee_dues?: boolean };
+  const pr = (program.promotion_rules ?? {}) as { min_pass_percent?: number; no_fee_dues?: boolean };
   const dr = (program.degree_rules ?? {}) as { all_semesters_passed?: boolean; project_required?: boolean; no_dues?: boolean; min_duration_semesters?: number };
   const ct = (program.certificate_template ?? {}) as { registrar_name?: string; vice_chancellor?: string; signatory_titles?: string[]; seal_text?: string; degree_title?: string; footer_note?: string };
   const grading = Array.isArray(program.grading_scheme) ? (program.grading_scheme as { min: number; grade: string; points: number }[]) : [];
@@ -157,8 +157,7 @@ export default async function ProgramPage({ params, searchParams }: PageProps<"/
           <Card>
             <CardHeader><CardTitle>Promotion rules</CardTitle><CardDescription>Applied by run_promotion at semester end.</CardDescription></CardHeader>
             <CardContent className="grid gap-4">
-              <Field label="Minimum credit % earned"><Input name="min_credit_percent" type="number" min={0} max={100} defaultValue={pr.min_credit_percent ?? 50} /></Field>
-              <Field label="Maximum backlogs carried"><Input name="max_backlogs" type="number" min={0} defaultValue={pr.max_backlogs ?? 2} /></Field>
+              <Field label="Papers to clear to move up (%)" hint="Learners who clear at least this share of the semester's papers move up automatically"><Input name="min_pass_percent" type="number" min={0} max={100} defaultValue={pr.min_pass_percent ?? 50} /></Field>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="no_fee_dues" defaultChecked={pr.no_fee_dues ?? true} className="h-4 w-4" /> Require no fee dues</label>
             </CardContent>
           </Card>

@@ -15,7 +15,7 @@ export const PGDBA = {
   fee_total: 60000,
   description: 'One-year online PG Diploma: statistics, spreadsheet analytics, predictive analytics and data storytelling. Two semesters; pass every course to move on.',
   eligibility_criteria: { required_level: 'graduation', min_graduation_percent: 45, note: 'Any discipline' },
-  promotion_rules: { min_credit_percent: 50, max_backlogs: 0, no_fee_dues: true },
+  promotion_rules: { min_pass_percent: 50, no_fee_dues: true },
   degree_rules: { all_semesters_passed: true, project_required: false, no_dues: true, min_duration_semesters: 2 },
 };
 

@@ -25,6 +25,8 @@ export function IdleGuard({ minutes, onTimeout }: { minutes: number; onTimeout: 
     EVENTS.forEach((ev) => window.addEventListener(ev, touch, { passive: true }));
     window.addEventListener("storage", onStorage);
     const t = setInterval(() => {
+      // Watching a lecture or listening to audio is activity, even without touching the mouse.
+      if ([...document.querySelectorAll<HTMLMediaElement>("video, audio")].some((m) => !m.paused && !m.ended)) touch();
       const remaining = Math.round((last.current + minutes * 60_000 - Date.now()) / 1000);
       if (remaining <= 0) { clearInterval(t); onTimeout(); return; }
       setLeft(remaining <= WARN_SECONDS ? remaining : null);

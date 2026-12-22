@@ -27,7 +27,7 @@ export async function simplePdf(title: string, subtitle: string, rows: [string, 
     /* logo optional */
   }
   page.drawText("Sri Sri University", { x: 110, y: 805, size: 18, font: bold, color: rgb(1, 1, 1) });
-  page.drawText(`Online & Distance Learning  ·  ${(await getBranding()).tagline}`, { x: 110, y: 786, size: 10, font, color: GOLD });
+  page.drawText(`Online Learning  ·  ${(await getBranding()).tagline}`, { x: 110, y: 786, size: 10, font, color: GOLD });
   page.drawText(title, { x: 40, y: 715, size: 20, font: bold, color: MAROON });
   page.drawText(subtitle, { x: 40, y: 697, size: 10, font, color: rgb(0.35, 0.3, 0.28) });
   let y = 660;

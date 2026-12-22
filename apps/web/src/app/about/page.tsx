@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { getBranding, BRAND_IMG, ADDRESS } from "@/lib/branding";
 import { applyHref } from "@/lib/features";
 
-export const metadata: Metadata = { title: "About", description: "About Sri Sri University Online & Distance Learning." };
+export const metadata: Metadata = { title: "About", description: "About Sri Sri University Online Learning." };
 export const revalidate = 300;
 
 /** About / contact page: campus image, founder link, contact details. */

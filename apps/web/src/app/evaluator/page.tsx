@@ -35,7 +35,7 @@ export default async function EvaluatorHome() {
       <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <ActionTile title="Assigned scripts" description="Start with the oldest script" icon={FileText} href="/evaluator/scripts" image="/brand/ssu-iconic-building-wide.webp" badge={count(["assigned", "in_progress"]) ? <span className="rounded-full bg-gold px-2 py-0.5 text-xs font-bold text-ink">{count(["assigned", "in_progress"])} pending</span> : undefined} />
         <ActionTile title="Submitted for moderation" description="Scripts awaiting faculty moderation" icon={CheckCircle2} href="/evaluator/scripts?status=submitted" tone="green" />
-        <ActionTile title="Evaluation guidelines" description="Rubrics, anonymity and moderation rules" icon={ShieldCheck} href="/help" tone="gold" />
+        <ActionTile title="Evaluation guidelines" description="Rubrics, anonymity and moderation rules" icon={ShieldCheck} href="/helpcenter" tone="gold" />
       </div>
       <Section title="Your queue" description="Scripts are identified by an attempt code only; student identity is never shown.">
         {!queue.length ? (

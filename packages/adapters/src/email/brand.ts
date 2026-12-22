@@ -41,6 +41,6 @@ export async function brandEmail(input: EmailInput): Promise<EmailInput> {
 <tr><td style="padding:24px;font-size:15px;line-height:1.55">${inner}</td></tr>
 <tr><td style="padding:16px 24px;background:#eadbc4;font-size:12px;color:#6e2a20">Sri Sri University · Centre for Distance &amp; Online Education, Cuttack, Odisha${tag ? `<br/><i style="font-family:Georgia,serif;color:#24456f;font-size:13px">${esc(tag)}</i>` : ""}<br/><a href="${app}" style="color:#24456f">${app.replace(/^https?:\/\//, "")}</a></td></tr>
 </table></td></tr></table></body></html>`;
-  const text = `${input.text ?? (input.html ? input.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "")}\n\n—\nSri Sri University · Online & Distance Learning${tag ? `\n${tag}` : ""}\n${app}`;
+  const text = `${input.text ?? (input.html ? input.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "")}\n\n—\nSri Sri University · Online Learning${tag ? `\n${tag}` : ""}\n${app}`;
   return { ...input, html, text };
 }

@@ -143,7 +143,7 @@ export async function saveWeightage(formData: FormData) {
 export async function saveRules(formData: FormData) {
   const { db } = await adminCtx();
   const id = str(formData, "id");
-  const promotion_rules = { min_credit_percent: num(formData, "min_credit_percent", 50), max_backlogs: num(formData, "max_backlogs", 2), no_fee_dues: formData.get("no_fee_dues") === "on" };
+  const promotion_rules = { min_pass_percent: Math.min(100, Math.max(0, num(formData, "min_pass_percent", 50))), no_fee_dues: formData.get("no_fee_dues") === "on" };
   const degree_rules = { all_semesters_passed: formData.get("all_semesters_passed") === "on", project_required: formData.get("project_required") === "on", no_dues: formData.get("no_dues") === "on", min_duration_semesters: num(formData, "min_duration_semesters", 4) };
   await db.from("programs").update({ promotion_rules: promotion_rules as never, degree_rules: degree_rules as never }).eq("id", id);
   await logActivity("admin.program.rules", "program", id, { promotion_rules, degree_rules });

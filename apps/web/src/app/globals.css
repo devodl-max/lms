@@ -36,6 +36,12 @@
   --destructive: #b42318;
   --success: var(--ssu-green);
   --radius: 0.875rem;
+
+  /* Chart series (validated for colour-blind separation on --card; see components/viz.tsx) */
+  --viz-1: #b5452f;
+  --viz-2: #3f74b5;
+  --viz-3: #d08a1d;
+  --viz-4: #2b8a68;
 }
 
 @theme inline {
@@ -103,7 +109,7 @@ html[data-lowbw="1"] img.decorative { display: none !important; }
    a column past the viewport on phones (default min-width:auto causes horizontal overflow). */
 .grid > * { min-width: 0; }
 
-/* ---------------- Dark theme (opt-in: Light / Dark / System, stored per browser) ----------------
+/* ---------------- Dark theme (opt-in: Light / Dark, stored per browser) ----------------
    Same terracotta identity at night. Tokens are re-pointed; a few text utilities get lighter shades
    so every pair stays at WCAG AA (checked with axe in tests/e2e/stage-16-access.spec.ts). */
 :root[data-theme="dark"] {
@@ -123,6 +129,10 @@ html[data-lowbw="1"] img.decorative { display: none !important; }
   --border: #3a2e27;
   --ring: #8fb3e0;
   --destructive: #c73a2c;
+  --viz-1: #d9705a;
+  --viz-2: #4f86c6;
+  --viz-3: #c98a22;
+  --viz-4: #2e9a75;
 }
 :root[data-theme="dark"] .text-primary { color: #e3927f; }
 :root[data-theme="dark"] .text-green { color: #4fb38f; }

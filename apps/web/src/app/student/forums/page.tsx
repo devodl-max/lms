@@ -31,10 +31,12 @@ export default async function ForumsPage({ searchParams }: PageProps<"/student/f
   const { data: authors } = authorIds.length ? await supabase.from("directory").select("id, full_name, photo_url, roles").in("id", authorIds).overrideTypes<DirectoryRow[], { merge: false }>() : { data: [] as { id: string; full_name: string; photo_url: string | null; roles: string[] }[] };
   const auth = new Map((authors ?? []).map((a) => [a.id, a] as const));
   const subj = new Map(mySubjects.map((s) => [s.id, s] as const));
+  const { data: modRows } = mySubjects.length ? await supabase.from("modules").select("id, title, order, subject_id").in("subject_id", mySubjects.map((s) => s.id)).order("order") : { data: [] as { id: string; title: string; order: number; subject_id: string }[] };
 
   return (
     <div>
       <PageHeader title="Discussion Forum" subtitle="Course-wise forums: ask, answer, learn together. Participation counts towards internal marks." icon={MessageSquare} image="/brand/ssu-iconic-building-wide.webp" />
+      {sp.gone === "1" ? <p role="status" data-testid="thread-gone" className="mb-4 rounded-xl border border-gold/50 bg-gold/10 px-4 py-2 text-sm">That discussion has been removed. Here are the current threads.</p> : null}
       {readOnly ? <ReadOnlyBanner status={enrolment?.status} /> : null}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
@@ -81,6 +83,7 @@ export default async function ForumsPage({ searchParams }: PageProps<"/student/f
                       {mySubjects.map((s) => <option key={s.id} value={s.id}>{s.code} · {s.name}</option>)}
                     </Select>
                   </Field>
+                  <Field label="Module" hint="Optional: link the thread to a module"><Select name="module_id" defaultValue=""><option value="">Whole subject</option>{mySubjects.filter((s) => !filter || s.id === filter).map((s) => <optgroup key={s.id} label={s.code}>{(modRows ?? []).filter((m) => m.subject_id === s.id).map((m) => <option key={m.id} value={m.id}>{m.order}. {m.title}</option>)}</optgroup>)}</Select></Field>
                   <Field label="Title" required><Input name="title" required maxLength={200} placeholder="What do you want to discuss?" /></Field>
                   <Field label="Details"><Textarea name="body" rows={4} maxLength={5000} placeholder="Add context, what you tried, where you are stuck…" /></Field>
                   <SubmitButton className="w-full"><Plus /> Post thread</SubmitButton>

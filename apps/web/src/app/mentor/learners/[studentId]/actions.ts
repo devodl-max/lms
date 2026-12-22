@@ -24,7 +24,7 @@ export async function escalateToAdmin(formData: FormData) {
 
   const admin = createAdminClient();
   const { data: admins } = await admin.from("profiles").select("id").overlaps("roles", ["admin", "super_admin"]).eq("is_active", true);
-  await notifyUsers((admins ?? []).map((a) => a.id), { templateKey: "mentor_escalation", vars: { mentor: user.full_name, learner: learner.full_name, subject, ticket_id: ticket.id, title: `Escalation: ${learner.full_name}`, body: subject }, link: `/admin/support?ticket=${ticket.id}` });
+  await notifyUsers((admins ?? []).map((a) => a.id), { templateKey: "mentor_escalation", vars: { mentor: user.full_name, learner: learner.full_name, subject, ticket_id: ticket.id, title: `Escalation: ${learner.full_name}`, body: subject }, link: `/admin/support?id=${ticket.id}` });
   await logActivity("mentor.escalated", "support_ticket", ticket.id, { student_id: studentId, subject });
   redirect(`/mentor/learners/${studentId}?escalated=1`);
 }

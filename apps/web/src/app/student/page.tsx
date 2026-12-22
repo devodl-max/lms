@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { addDays } from "date-fns";
-import { LayoutDashboard, Video, ClipboardList, FileText, Megaphone, CalendarDays, Wallet, Flame, MessageSquare, Award, GraduationCap, Mail, Phone, BookOpen, Map as MapIcon, ListChecks, ArrowRight, Sparkles, Sun, Target, HelpCircle, CheckCircle2 } from "lucide-react";
+import { LayoutDashboard, Video, ClipboardList, FileText, Megaphone, CalendarDays, Wallet, Flame, MessageSquare, Award, GraduationCap, Mail, BookOpen, Map as MapIcon, ListChecks, ArrowRight, Sparkles, Sun, Target, HelpCircle, CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader, StatCard, EmptyState, Section, LinkButton } from "@/components/ui/blocks";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +15,10 @@ import { JoinButton } from "./_components/join-button";
 import { Countdown } from "./_components/countdown";
 import { recordingHref } from "@/lib/content/recording";
 import { ReadOnlyBanner, Pill } from "./_components/misc";
+import { learnerInsights } from "@/lib/insights/learner";
+import { XpBar } from "@/components/viz";
+import { DIGITAL_LIBRARY_URL } from "@/components/layout/nav-config";
+import { Compass, LibraryBig, Lightbulb } from "lucide-react";
 
 type Dash = {
   mentor?: { id: string; name: string; email: string | null; mobile: string | null; photo: string | null } | null;
@@ -45,12 +49,14 @@ export default async function StudentDashboard() {
     return (
       <div>
         <PageHeader title={`Welcome, ${user.full_name || "student"}`} subtitle="Your enrolment is not active yet." icon={LayoutDashboard} image="/brand/ssu-iconic-building-wide.webp" />
-        <EmptyState icon={GraduationCap} title="No active enrolment" description="Your programme appears here once the admissions office confirms your enrolment. For help, raise a ticket or email the helpdesk." action={<LinkButton href="/student/support" variant="outline">Contact support</LinkButton>} />
+        <EmptyState icon={GraduationCap} title="No active enrolment" description="Your programme appears here once the admissions office confirms your enrolment. For help, raise a ticket or email the helpdesk." action={<LinkButton href="/helpcenter?tab=new" variant="outline">Contact support</LinkButton>} />
       </div>
     );
   }
 
   const program = enrolment.program, batch = enrolment.batch;
+  const ins = await learnerInsights(user.id, false);
+  const topFlag = ins?.flags[0] ?? null;
   const { data: subjects } = semester
     ? await supabase.from("subjects").select("id, code, name, credits, image_url").eq("program_id", enrolment.program_id).eq("semester_id", semester.semester_id).order("code")
     : { data: [] as { id: string; code: string; name: string; credits: number; image_url: string | null }[] };
@@ -147,6 +153,17 @@ export default async function StudentDashboard() {
       />
       {readOnly ? <ReadOnlyBanner status={enrolment.status} /> : null}
 
+      {ins ? (
+        <Link href="/student/progress" data-testid="progress-strip" className="ssu-card mb-6 grid items-center gap-4 p-4 transition hover:shadow-md md:grid-cols-[1.3fr_auto_1.2fr]">
+          <XpBar level={ins.level.level} title={ins.level.title} xp={ins.level.xp} next={ins.level.next} from={ins.level.from} />
+          <span className="flex items-center gap-4 text-sm">
+            <span className="flex flex-col items-center"><Flame className="h-6 w-6" style={{ color: "var(--viz-1)" }} aria-hidden /><b className="text-lg leading-none">{ins.streak.current}</b><span className="text-[11px] text-muted-foreground">day streak</span></span>
+            <span className="flex flex-col items-center"><Award className="h-6 w-6" style={{ color: "var(--viz-3)" }} aria-hidden /><b className="text-lg leading-none">{ins.badges.filter((b) => b.earned).length}</b><span className="text-[11px] text-muted-foreground">badges</span></span>
+          </span>
+          <span className="flex items-start gap-2 rounded-xl bg-muted/60 p-3 text-sm"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden /><span><b>{topFlag ? topFlag.title : ins.cheer}</b>{topFlag?.talkTo ? <span className="block text-xs text-muted-foreground">Talk to {topFlag.talkTo.name}</span> : <span className="block text-xs text-muted-foreground">See my progress →</span>}</span></span>
+        </Link>
+      ) : null}
+
       {/* Today — semester position, the next class, the most urgent item. */}
       <section aria-labelledby="today-h" data-testid="today-panel" className="ssu-card mb-6 grid gap-0 divide-y overflow-hidden md:grid-cols-3 md:divide-x md:divide-y-0">
         <h2 id="today-h" className="sr-only">Today</h2>
@@ -192,7 +209,7 @@ export default async function StudentDashboard() {
           </div>
         </Link>
         <StatCard label="Fees" value={feeDue > 0 ? inr(feeDue) : "No dues"} hint={feeDue > 0 ? "Due — tap to pay" : "All invoices paid"} icon={Wallet} tone={feeDue > 0 ? "gold" : "green"} href="/student/fees" />
-        <StatCard label="Study streak" value={`${dash.streak_days ?? 0}/7`} hint="Active days this week" icon={Flame} tone="maroon" href="/student/subjects" />
+        <StatCard label="Study streak" value={`${ins?.streak.current ?? dash.streak_days ?? 0} days`} hint={`Best ${ins?.streak.best ?? 0} days`} icon={Flame} tone="maroon" href="/student/progress" />
         <StatCard label="Forum & chat" value={`${(dash.unread_forum ?? 0) + unreadChat} new`} hint={`${dash.unread_notifications ?? 0} notifications`} icon={MessageSquare} tone="muted" href="/student/forums" />
       </div>
 
@@ -298,7 +315,6 @@ export default async function StudentDashboard() {
                     <div className="truncate text-xs text-muted-foreground">{dash.mentor.email}</div>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {dash.mentor.email ? <Button asChild size="sm" variant="outline"><a href={`mailto:${dash.mentor.email}`} aria-label="Email mentor"><Mail /></a></Button> : null}
-                      {dash.mentor.mobile ? <Button asChild size="sm" variant="outline"><a href={`tel:${dash.mentor.mobile}`} aria-label="Call mentor"><Phone /></a></Button> : null}
                       <LinkButton href="/student/mentor" size="sm"><MessageSquare /> Message</LinkButton>
                     </div>
                   </div>
@@ -355,7 +371,9 @@ export default async function StudentDashboard() {
           </Card>
 
           <div className="grid grid-cols-2 gap-2">
-            <LinkButton href="/help" variant="outline"><MapIcon /> Study flow</LinkButton>
+            <Link href="/student/guide" className="ssu-card flex flex-col items-center gap-1 p-3 text-center text-sm font-semibold hover:shadow-md" data-testid="guide-card"><Compass className="h-6 w-6 text-primary" aria-hidden /> LMS Guide<span className="text-[11px] font-normal text-muted-foreground">Quests and tips</span></Link>
+            <a href={DIGITAL_LIBRARY_URL} target="_blank" rel="noreferrer" className="ssu-card flex flex-col items-center gap-1 p-3 text-center text-sm font-semibold hover:shadow-md" data-testid="library-card"><LibraryBig className="h-6 w-6 text-primary" aria-hidden /> Digital Library<span className="text-[11px] font-normal text-muted-foreground">Opens in a new tab</span></a>
+            <LinkButton href="/student/guide#flow" variant="outline"><MapIcon /> Study flow</LinkButton>
             <LinkButton href="/student/feedback" variant="outline"><ListChecks /> Feedback</LinkButton>
           </div>
         </div>

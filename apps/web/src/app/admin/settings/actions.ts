@@ -26,7 +26,7 @@ export async function saveBranding(fd: FormData) {
 const patternSchema = z.object({ pattern: z.string().regex(/\{SEQ:\d\}/, "Pattern must contain {SEQ:n}").max(60) });
 export async function saveEnrolmentPattern(fd: FormData) { const p = patternSchema.safeParse(formObject(fd)); if (!p.success) return fail(p.error.issues[0]?.message ?? "Invalid"); return save("enrolment_id_pattern", p.data.pattern); }
 
-const numbersSchema = z.object({ mentor_cap: z.coerce.number().int().min(1).max(1000), join_button_lead_minutes: z.coerce.number().int().min(0).max(120), inactive_days_threshold: z.coerce.number().int().min(1).max(90), max_sessions: z.coerce.number().int().min(1).max(10), idle_minutes: z.coerce.number().int().min(5).max(720), design: z.coerce.number().int().min(1), tested: z.coerce.number().int().min(0), download_default: z.string().optional(), social_share: z.string().optional(), re_evaluation_window_days: z.coerce.number().int().min(1).max(90) });
+const numbersSchema = z.object({ mentor_cap: z.coerce.number().int().min(1).max(1000), join_button_lead_minutes: z.coerce.number().int().min(0).max(120), inactive_days_threshold: z.coerce.number().int().min(1).max(90), max_sessions: z.coerce.number().int().min(1).max(10), idle_minutes: z.coerce.number().int().min(30, "At least 30 minutes").max(720), design: z.coerce.number().int().min(1), tested: z.coerce.number().int().min(0), download_default: z.string().optional(), social_share: z.string().optional(), re_evaluation_window_days: z.coerce.number().int().min(1).max(90) });
 export async function saveNumbers(fd: FormData): Promise<ActionResult> {
   const p = numbersSchema.safeParse(formObject(fd)); if (!p.success) return fail(p.error.issues[0]?.message ?? "Invalid");
   const d = p.data;

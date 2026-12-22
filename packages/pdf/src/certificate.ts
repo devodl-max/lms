@@ -66,8 +66,8 @@ export async function certificate(input: CertificateInput): Promise<Uint8Array> 
   y -= 28;
 
   const body = isDegree
-    ? `has been admitted to the degree of ${input.program}, having fulfilled all the requirements prescribed by the University under the Open and Distance Learning mode, and has been placed in ${division} with a Cumulative Grade Point Average of ${input.cgpa.toFixed(2)}.`
-    : `has successfully completed the programme ${input.program} through the Open and Distance Learning mode of this University and has been placed in ${division} with a Cumulative Grade Point Average of ${input.cgpa.toFixed(2)}. This provisional certificate is issued pending the award of the degree at the next convocation.`;
+    ? `has been admitted to the degree of ${input.program}, having fulfilled all the requirements prescribed by the University under the Online Learning mode, and has been placed in ${division} with a Cumulative Grade Point Average of ${input.cgpa.toFixed(2)}.`
+    : `has successfully completed the programme ${input.program} through the Online Learning mode of this University and has been placed in ${division} with a Cumulative Grade Point Average of ${input.cgpa.toFixed(2)}. This provisional certificate is issued pending the award of the degree at the next convocation.`;
   y = paragraph(page, body, M + 40, y, { font: fonts.serif, size: 12.5, maxWidth: contentW - 80, leading: 19, align: "center" });
   y -= 6;
   text(page, `Given under the seal of the University on ${fmtDate(input.issuedAt)}.`, M, y, { font: fonts.serifItalic, size: 11, width: contentW, align: "center" });

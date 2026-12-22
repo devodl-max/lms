@@ -58,9 +58,9 @@ export function validContentName(title: string) {
 }
 export function statusColor(status?: string | null) {
   const s = (status ?? "").toUpperCase();
-  if (["ACTIVE", "PROMOTED", "ENROLLED", "PASS", "PAID", "ACCEPTED", "COMPLETED", "GRADUATED", "ALUMNI", "VERIFIED", "SHORTLISTED", "FEE_PAID", "DEGREE_ELIGIBLE", "RESOLVED", "CAPTURED"].includes(s)) return "bg-green/10 text-green border-green/30";
-  if (["BACKLOG", "FAIL", "REJECTED", "OVERDUE", "TERMINATED", "SUSPENDED", "WITHDRAWN", "FAILED"].includes(s)) return "bg-destructive/10 text-destructive border-destructive/30";
-  if (["PENDING", "DUE", "APPLICANT", "DRAFT", "SCHEDULED", "OPEN", "REUPLOAD_REQUESTED", "IN_PROGRESS", "ASSIGNED", "REQUESTED"].includes(s)) return "bg-gold/15 text-ink border-gold/40";
+  if (["ACTIVE", "PROMOTED", "ENROLLED", "PASS", "PAID", "ACCEPTED", "COMPLETED", "GRADUATED", "ALUMNI", "VERIFIED", "SHORTLISTED", "FEE_PAID", "DEGREE_ELIGIBLE", "RESOLVED", "CAPTURED", "DONE", "APPROVED", "EVALUATED", "LOW"].includes(s)) return "bg-green/10 text-green border-green/30";
+  if (["BACKLOG", "FAIL", "REJECTED", "OVERDUE", "TERMINATED", "SUSPENDED", "WITHDRAWN", "FAILED", "HIGH", "HIGH RISK"].includes(s)) return "bg-destructive/10 text-destructive border-destructive/30";
+  if (["PENDING", "DUE", "APPLICANT", "DRAFT", "TODO", "ON_HOLD", "IN_EVALUATION", "CHANGES_REQUESTED", "SCHEDULED", "OPEN", "REUPLOAD_REQUESTED", "IN_PROGRESS", "ASSIGNED", "REQUESTED", "MEDIUM", "MEDIUM RISK"].includes(s)) return "bg-gold/15 text-ink border-gold/40";
   return "bg-muted text-muted-foreground border-border";
 }
 export const ROLE_HOME: Record<string, string> = {
@@ -70,11 +70,12 @@ export const ROLE_HOME: Record<string, string> = {
   mentor: "/mentor",
   evaluator: "/evaluator",
   proctor: "/proctor",
+  helpdesk: "/helpdesk",
   student: "/student",
   applicant: process.env.NEXT_PUBLIC_ADMISSIONS_ENABLED === "true" ? "/apply/status" : "/me/profile",
 };
 export const ROLE_LABEL: Record<string, string> = {
-  super_admin: "Super Admin", admin: "Admin (OL Cell)", faculty: "Faculty", mentor: "Mentor", evaluator: "Evaluator", proctor: "Proctor", student: "Student", applicant: "Applicant",
+  super_admin: "Super Admin", admin: "Admin (OL Cell)", faculty: "Faculty", mentor: "Mentor", evaluator: "Evaluator", proctor: "Proctor", helpdesk: "Helpdesk", student: "Student", applicant: "Applicant",
 };
 /**
  * Sanitises free-text search before it is interpolated into a PostgREST `.or()` / `ilike` filter:

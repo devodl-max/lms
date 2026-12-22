@@ -27,7 +27,7 @@ async function fallbackPdf(input: HallTicketInput): Promise<Uint8Array> {
   const maroon = rgb(0.604, 0.231, 0.18), gold = rgb(0.851, 0.604, 0.243), ink = rgb(0.16, 0.1, 0.08);
   page.drawRectangle({ x: 0, y: 782, width: 595, height: 60, color: maroon });
   page.drawText("SRI SRI UNIVERSITY", { x: 40, y: 814, size: 16, font: bold, color: rgb(1, 1, 1) });
-  page.drawText(`Online & Distance Learning  |  ${(await getBranding()).tagline}  |  HALL TICKET`, { x: 40, y: 796, size: 10, font, color: gold });
+  page.drawText(`Online Learning  |  ${(await getBranding()).tagline}  |  HALL TICKET`, { x: 40, y: 796, size: 10, font, color: gold });
   let y = 740;
   const line = (label: string, value: string) => {
     page.drawText(label, { x: 40, y, size: 10, font: bold, color: ink });
