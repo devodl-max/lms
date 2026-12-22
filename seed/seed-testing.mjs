@@ -5,6 +5,7 @@
 //   Semester 1 learner (arjun.sem1) → proctored exam → results → promotion → Semester 2 opens
 //   Semester 2 learner (kavya.sem2) → proctored exam → results → DEGREE_ELIGIBLE → degree issued → approved → download + email
 // plus MBA semester-2 courses for the base seed's promoted MBA Jan-2026 cohort. Exams are open "now" for 30 days.
+import { refuseOnRealContent } from './lib/guard.mjs';
 import 'dotenv/config';
 import { writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -83,6 +84,7 @@ async function resetProgram(code, studentIds) {
 // ------------------------------------------------------------------ main
 async function main() {
   await db.connect();
+  await refuseOnRealContent(db);
   const F = { anjali: await staffId('faculty.anjali'), priya: await staffId('faculty.priya'), rajesh: await staffId('faculty.rajesh'), kavita: await staffId('faculty.kavita'), sandeep: await staffId('faculty.sandeep') };
   const admin = await staffId('admin.olcell');
   const mentor = await staffId('mentor.suresh');

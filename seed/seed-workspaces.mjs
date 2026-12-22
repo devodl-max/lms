@@ -2,6 +2,7 @@
 // checks first and only adds what is missing.   node seed/seed-workspaces.mjs
 //   helpdesk login · evaluator for PGDBA101 · CO/PO · a question paper waiting for evaluation · a discussion thread for
 //   every module · tickets · an admin task · advice to a mentor · quiz due dates · a custom compliance item.
+import { refuseOnRealContent } from './lib/guard.mjs';
 import 'dotenv/config';
 import { createClient } from '@supabase/supabase-js';
 import { makeClient, one, rows } from './lib/db.mjs';
@@ -28,6 +29,8 @@ async function ensureUser(email, name, roles) {
 }
 
 await db.connect();
+
+await refuseOnRealContent(db);
 try {
   // 1. Helpdesk login (task 24)
   const helpdesk = await ensureUser(`helpdesk@${DOMAIN}`, 'SSU Helpdesk', ['helpdesk']);

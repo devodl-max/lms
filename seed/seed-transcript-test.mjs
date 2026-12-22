@@ -1,5 +1,6 @@
 // Test video for the no-download player, subtitles and transcript: uploads a short narrated MP4 to the private
 // `content` bucket and adds it as a published video in PGDBA101 chapter 1.   node seed/seed-transcript-test.mjs <file.mp4>
+import { refuseOnRealContent } from './lib/guard.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +15,7 @@ if (!file) throw new Error('usage: node seed/seed-transcript-test.mjs <file.mp4>
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
 const db = new pg.Client({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
 await db.connect();
+await refuseOnRealContent(db);
 try {
   const ch = (await db.query(`select c.id, s.id subject_id from public.chapters c join public.modules m on m.id = c.module_id join public.subjects s on s.id = m.subject_id where s.code = 'PGDBA101' order by m."order", c."order" limit 1`)).rows[0];
   const key = `${ch.subject_id}/${ch.id}/test-lecture-central-tendency.mp4`;

@@ -1,0 +1,226 @@
+{
+ "programme": "BBA",
+ "subjects": [
+  {
+   "code": "BBC101",
+   "sem": 1,
+   "name": "Environmental Studies"
+  },
+  {
+   "code": "BBC102",
+   "sem": 1,
+   "name": "Fundamentals of Management"
+  },
+  {
+   "code": "BBC103",
+   "sem": 1,
+   "name": "Statistics for Business Decisions"
+  },
+  {
+   "code": "BBC104",
+   "sem": 1,
+   "name": "IT for Management"
+  },
+  {
+   "code": "BBC105",
+   "sem": 1,
+   "name": "Business Communication"
+  },
+  {
+   "code": "BBC106",
+   "sem": 1,
+   "name": "Micro Economics"
+  },
+  {
+   "code": "BBC201",
+   "sem": 2,
+   "name": "Digital & Social Media Marketing"
+  },
+  {
+   "code": "BBC202",
+   "sem": 2,
+   "name": "Macro Economics"
+  },
+  {
+   "code": "BBC203",
+   "sem": 2,
+   "name": "Accounting for Managers"
+  },
+  {
+   "code": "BBC204",
+   "sem": 2,
+   "name": "Marketing Management I"
+  },
+  {
+   "code": "BBC205",
+   "sem": 2,
+   "name": "Organizational Behaviour"
+  },
+  {
+   "code": "BBC206",
+   "sem": 2,
+   "name": "Quantitative Techniques"
+  },
+  {
+   "code": "BBC301",
+   "sem": 3,
+   "name": "Cost & Management Accounting"
+  },
+  {
+   "code": "BBC302",
+   "sem": 3,
+   "name": "Production & Operations Management"
+  },
+  {
+   "code": "BBC303",
+   "sem": 3,
+   "name": "Management Information System"
+  },
+  {
+   "code": "BBC304",
+   "sem": 3,
+   "name": "Marketing Management II"
+  },
+  {
+   "code": "BBC305",
+   "sem": 3,
+   "name": "Data Analytics"
+  },
+  {
+   "code": "BBC306",
+   "sem": 3,
+   "name": "International Trade & Policy"
+  }
+ ],
+ "videoTopics": {
+  "BBC203": [
+   {
+    "match": "Introduction to Financial Accounting",
+    "block": 1
+   },
+   {
+    "match": "Accounting Process",
+    "block": 1
+   }
+  ],
+  "BBC204": [
+   {
+    "match": "Introduction to Marketing Management",
+    "block": 1
+   },
+   {
+    "match": "Strategic Marketing Planning",
+    "block": 2
+   },
+   {
+    "match": "Consumer Buying Behavior",
+    "block": 3
+   },
+   {
+    "match": "Basic Marketing Decisions",
+    "block": 4
+   }
+  ],
+  "BBC206": [
+   {
+    "match": "Linear programming",
+    "block": 1
+   },
+   {
+    "match": "Assignment and Transportation",
+    "block": 2
+   },
+   {
+    "match": "Basic Probability",
+    "block": 3
+   },
+   {
+    "match": "Probability Distribution",
+    "block": 4
+   }
+  ],
+  "BBC304": [
+   {
+    "match": "Setting Product Strategy",
+    "block": 1
+   },
+   {
+    "match": "Designing and Managing Services",
+    "block": 2
+   },
+   {
+    "match": "Developing Pricing Strategies",
+    "block": 3
+   },
+   {
+    "match": "Recent Trends",
+    "block": 4
+   },
+   {
+    "match": "Revision_01",
+    "block": 1
+   },
+   {
+    "match": "Revision_02",
+    "block": 2
+   },
+   {
+    "match": "Revision_03",
+    "block": 3
+   },
+   {
+    "match": "Revision_04",
+    "block": 4
+   }
+  ]
+ },
+ "videoDefault": {
+  "BBC103": [
+   {
+    "match": "basics_of_statistics",
+    "block": 1
+   }
+  ]
+ },
+ "unitTitles": {
+  "BBC302": {
+   "1": "Introduction to Production and Operations Management",
+   "2": "Production Systems",
+   "3": "Classification of Production Systems",
+   "4": "Nature of Production",
+   "5": "Production as an Organizational Function",
+   "6": "Production Processes and Manufacturing Operations",
+   "7": "Service Operations",
+   "8": "The Difference Between Manufacturing and Service Operations",
+   "9": "Manufacturing Operations as a Conversion Process",
+   "10": "Design for Production Systems",
+   "11": "Product Design and Analysis",
+   "12": "Facility Location and Layout Decisions",
+   "13": "Production Planning and Control",
+   "14": "Inventory Management and its Types",
+   "15": "Inventory Costs and Project Management",
+   "16": "Approaches to Project Management and Techniques",
+   "17": "PERT (Program Evaluation and Review Technique) and CPM"
+  }
+ },
+ "unitBlocks": {
+  "BBC302": {
+   "1": [
+    1,
+    5
+   ],
+   "2": [
+    6,
+    9
+   ],
+   "3": [
+    10,
+    13
+   ],
+   "4": [
+    14,
+    17
+   ]
+  }
+ }
+}

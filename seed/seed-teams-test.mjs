@@ -1,6 +1,7 @@
 // Real Microsoft Teams test data: the tenant's test teacher as LMS faculty, and one live class without a
 // meeting link so the create-meetings job (or Admin → Timetable → Create Teams meetings) creates a real
 // Teams meeting. Run after `pnpm db:seed` and `pnpm db:seed:testing`:  node seed/seed-teams-test.mjs
+import { refuseOnRealContent } from './lib/guard.mjs';
 import pg from 'pg';
 import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
@@ -15,6 +16,7 @@ const EMAIL = process.env.MS_TEST_TEACHER_UPN || 'odl.testteacher@srisriuniversi
 const supabase = createClient(process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
 const db = new pg.Client({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
 await db.connect();
+await refuseOnRealContent(db);
 const one = async (sql, params) => (await db.query(sql, params)).rows[0] ?? null;
 
 try {

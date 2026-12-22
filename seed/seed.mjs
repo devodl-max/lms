@@ -2,6 +2,7 @@
 // SSU ODL LMS — demo seed. Run from repo root: `node seed/seed.mjs` (or `pnpm db:seed`).
 // Idempotent: auth users are reused by email; all demo academic data hangs off the three demo programs
 // and the demo users and is deleted and recreated on every run. See seed/README.md.
+import { refuseOnRealContent } from './lib/guard.mjs';
 import 'dotenv/config';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -1001,6 +1002,7 @@ async function printSummary() {
 async function main() {
   reseed(20260715);
   await db.connect();
+  await refuseOnRealContent(db);
   const steps = [
     ['auth users', ensureAuthUsers], ['clean previous demo data', cleanDemoData], ['profiles', seedProfiles], ['programs & batches', seedPrograms],
     ['curriculum', seedCurriculum], ['admissions & enrolments', seedAdmissions], ['timetable & sessions', seedTimetable], ['engagement', seedEngagement],
