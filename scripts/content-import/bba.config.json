@@ -172,6 +172,66 @@
     "match": "Revision_04",
     "block": 4
    }
+  ],
+  "BBC105": [
+   {
+    "match": "Introduction to Communication",
+    "block": 1
+   },
+   {
+    "match": "EXTRA_01",
+    "block": 1
+   },
+   {
+    "match": "Practical Lab",
+    "block": 4
+   }
+  ],
+  "BBC106": [
+   {
+    "match": "Consumer Behaviour",
+    "block": 1
+   },
+   {
+    "match": "Production Function",
+    "block": 2
+   },
+   {
+    "match": "Cost Analysis",
+    "block": 3
+   },
+   {
+    "match": "Forms of Market Structure",
+    "block": 4
+   }
+  ],
+  "BBC201": [
+   {
+    "match": "Digital & Social Marketing",
+    "block": 1
+   },
+   {
+    "match": "Social Media",
+    "block": 2
+   },
+   {
+    "match": "Search Engine Optimization",
+    "block": 3
+   },
+   {
+    "match": "Digital Advertising",
+    "block": 4
+   }
+  ],
+  "BBC202": [
+   {
+    "match": "Introduction to Macroeconomics",
+    "block": 1
+   },
+   {
+    "match": "Consumption Function",
+    "block": 2
+   }
   ]
  },
  "videoDefault": {
@@ -222,5 +282,11 @@
     17
    ]
   }
+ },
+ "videoSources": {
+  "BBC105": "BCom lectures (same subject)",
+  "BBC106": "BCom lectures (same subject)",
+  "BBC201": "BCom lectures (same subject)",
+  "BBC202": "BCom lectures (same subject)"
  }
 }

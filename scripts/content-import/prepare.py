@@ -155,7 +155,7 @@ for s in cfg["subjects"]:
     for v in videos_all.get(code, []):
         bn = video_block(code, v["title"], nblocks)
         if bn is None: unmatched.append(v["title"]); bn = nblocks
-        rev = bool(re.search(r"(?i)rev(ision)?", v["title"]))
+        rev = bool(re.search(r"(?i)rev(ision)?|summary", v["title"]))
         blocks[bn]["videos"].append({"id": v["id"], "title": v["title"], "size": v["size"], "revision": rev, "order": video_order(v["title"])})
     for b in blocks.values():
         b["videos"].sort(key=lambda v: (v["revision"], v["order"], v["title"]))
