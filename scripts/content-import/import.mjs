@@ -32,7 +32,7 @@ const pad = (n) => String(n).padStart(2, "0");
 
 // ---------- 1. upload unit PDFs ----------
 async function upload() {
-  const files = bundle.subjects.flatMap((s) => s.blocks.flatMap((b) => b.units.filter((u) => u.pdf).map((u) => u.pdf)));
+  const files = bundle.subjects.flatMap((s) => [...s.blocks.flatMap((b) => b.units.filter((u) => u.pdf).map((u) => u.pdf)), ...(s.lab ? [s.lab] : [])]);
   const base = process.env.SUPABASE_URL, key = process.env.SUPABASE_SECRET_KEY;
   let done = 0;
   const work = [...files];
@@ -50,7 +50,7 @@ async function upload() {
     }
   }
   await Promise.all([worker(), worker(), worker(), worker()]);
-  console.log(`uploaded ${done} unit PDFs`);
+  console.log(`uploaded ${done} PDFs`);
 }
 
 // ---------- 2. database ----------
@@ -84,20 +84,22 @@ async function build() {
     const otherIds = others.map((o) => o.id);
     console.log(`removing programmes: ${others.map((o) => o.code).join(", ") || "none"}`);
 
-    // --- move people off the programmes that go away ---
-    await q(`create temp table bmap on commit drop as
-      select b.id as old, coalesce(
-        (select nb.id from batches nb where nb.program_id = $1 and nb.intake_label = b.intake_label limit 1),
-        (select nb.id from batches nb where nb.program_id = $1 order by nb.start_date desc nulls last limit 1)) as new
-      from batches b where b.program_id <> $1`, [P]);
-    const moved = await q(`update enrolments e set program_id = $1, batch_id = m.new, current_semester = least(e.current_semester, 3)
-      from bmap m where e.batch_id = m.old returning e.id`, [P]);
-    await q("update enrolments set program_id = $1 where program_id <> $1", [P]);
-    await q("update applications a set batch_id = m.new from bmap m where a.batch_id = m.old");
-    await q("update applications set program_id = $1 where program_id <> $1", [P]);
-    await q("update mentor_assignments x set batch_id = m.new from bmap m where x.batch_id = m.old");
-    await q("update groups x set batch_id = m.new from bmap m where x.batch_id = m.old and x.subject_id is null");
-    console.log(`moved ${moved.length} enrolments to ${PROG}`);
+    // --- move people off the programmes that go away (only those; other programmes' people stay put) ---
+    if (otherIds.length) {
+      await q(`create temp table bmap on commit drop as
+        select b.id as old, coalesce(
+          (select nb.id from batches nb where nb.program_id = $1 and nb.intake_label = b.intake_label limit 1),
+          (select nb.id from batches nb where nb.program_id = $1 order by nb.start_date desc nulls last limit 1)) as new
+        from batches b where b.program_id = any($2::uuid[])`, [P, otherIds]);
+      const moved = await q(`update enrolments e set program_id = $1, batch_id = m.new, current_semester = least(e.current_semester, 3)
+        from bmap m where e.batch_id = m.old returning e.id`, [P]);
+      await q("update enrolments set program_id = $1 where program_id = any($2::uuid[])", [P, otherIds]);
+      await q("update applications a set batch_id = m.new from bmap m where a.batch_id = m.old");
+      await q("update applications set program_id = $1 where program_id = any($2::uuid[])", [P, otherIds]);
+      await q("update mentor_assignments x set batch_id = m.new from bmap m where x.batch_id = m.old");
+      await q("update groups x set batch_id = m.new from bmap m where x.batch_id = m.old and x.subject_id is null");
+      console.log(`moved ${moved.length} enrolments to ${PROG}`);
+    }
 
     // --- remove old subjects (target programme's sample subjects + everything of the other programmes) ---
     const facultyIds = (await q("select distinct faculty_id from subject_faculty")).map((r) => r.faculty_id);
@@ -124,6 +126,7 @@ async function build() {
         description: `${s.blocks.length} blocks · ${nUnits} units of self-learning material${nVideos ? ` · ${nVideos} video lectures` : ""} · end-of-unit quizzes, block assignments, a practice test and an internal assessment.` });
       const unitChapter = {}; // unit no → chapter id
       const blockOf = {}; // unit no → block no
+      const blockFirst = {}; // block no → first unit chapter id (for questions tagged by block)
       let firstUnit = true;
       for (const b of s.blocks) {
         const mid = uuid();
@@ -133,7 +136,7 @@ async function build() {
         if (b.videoChapter) T.chapters.push(b.videoChapter);
         for (const u of b.units) {
           const cid = uuid();
-          unitChapter[u.n] = cid; blockOf[u.n] = b.n;
+          unitChapter[u.n] = cid; blockOf[u.n] = b.n; blockFirst[b.n] ??= cid;
           T.chapters.push({ id: cid, module_id: mid, order: ++order, title: `Unit ${u.n}: ${u.title}`, unlock_rule: { type: "none" }, estimated_hours: u.pages ? Math.max(1, Math.round(u.pages / 8)) : 2 });
           let io = 0;
           const item = (o) => T.content_items.push({ id: uuid(), chapter_id: cid, order: ++io, published_at: now, is_downloadable: false, created_by: author, version: 1, ...o });
@@ -142,6 +145,7 @@ async function build() {
           if (firstUnit && s.glossary.length) {
             item({ type: "reading", title: `${s.name}: glossary`, duration_seconds: 900, transcript: [...s.glossary].sort((a, z) => a.term.localeCompare(z.term)).map((g) => `- **${g.term}**: ${g.meaning}`).join("\n") });
           }
+          if (firstUnit) (s.links ?? []).forEach((url, i) => item({ type: "link", title: `Additional reading ${i + 1}: ${new URL(url).hostname.replace(/^www\./, "")}`, primary_url: url }));
           firstUnit = false;
         }
       }
@@ -150,19 +154,19 @@ async function build() {
       for (const m of s.mcq) {
         const id = uuid();
         const opts = shuffle(m.choices.map((text, i) => ({ text, right: i === 0 }))).map((o, i) => ({ id: "abcd"[i], text: o.text, right: o.right }));
-        const bn = m.unit ? blockOf[m.unit] : null;
-        T.question_bank.push({ id, subject_id: sid, chapter_id: m.unit ? unitChapter[m.unit] : null, type: "mcq", difficulty: difficulty(m.bloom), marks: 1, exam_only: false, created_by: author,
+        const bn = m.block ?? (m.unit ? blockOf[m.unit] : null);
+        T.question_bank.push({ id, subject_id: sid, chapter_id: m.unit ? unitChapter[m.unit] : bn ? blockFirst[bn] : null, type: "mcq", difficulty: difficulty(m.bloom), marks: 1, exam_only: false, created_by: author,
           body: { text: m.text, options: opts.map(({ id: oid, text }) => ({ id: oid, text })) }, answer: { correct: opts.filter((o) => o.right).map((o) => o.id) },
-          tags: ["mcq", s.code, ...(m.unit ? [`unit-${m.unit}`] : []), ...(m.bloom ? [m.bloom] : []), ...(m.co ? [`CO${m.co}`] : [])] });
+          tags: ["mcq", s.code, ...(m.unit ? [`unit-${m.unit}`] : []), ...(m.block ? [`block-${m.block}`] : []), ...(m.bloom ? [m.bloom] : []), ...(m.co ? [`CO${m.co}`] : [])] });
         (mcqByUnit[m.unit] ??= []).push(id);
         if (bn) (mcqByBlock[bn] ??= []).push(id);
       }
       for (const d of s.descriptive) {
         const id = uuid();
-        const bn = d.unit ? blockOf[d.unit] : null;
-        T.question_bank.push({ id, subject_id: sid, chapter_id: d.unit ? unitChapter[d.unit] : null, type: d.marks <= 5 ? "short" : "long", difficulty: difficulty(d.bloom), marks: d.marks, exam_only: true, created_by: author,
+        const bn = d.block ?? (d.unit ? blockOf[d.unit] : null);
+        T.question_bank.push({ id, subject_id: sid, chapter_id: d.unit ? unitChapter[d.unit] : bn ? blockFirst[bn] : null, type: d.marks <= 5 ? "short" : "long", difficulty: difficulty(d.bloom), marks: d.marks, exam_only: true, created_by: author,
           body: { text: d.text }, answer: d.pointer ? { model: d.pointer } : null,
-          tags: ["descriptive", s.code, ...(d.unit ? [`unit-${d.unit}`] : []), ...(d.bloom ? [d.bloom] : []), ...(d.co ? [`CO${d.co}`] : [])] });
+          tags: ["descriptive", s.code, ...(d.unit ? [`unit-${d.unit}`] : []), ...(d.block ? [`block-${d.block}`] : []), ...(d.bloom ? [d.bloom] : []), ...(d.co ? [`CO${d.co}`] : [])] });
         if (bn) (descByBlock[bn] ??= []).push(d);
       }
       // quizzes, assignments, discussions
@@ -205,6 +209,18 @@ async function build() {
         }
         T.forum_threads.push({ id: uuid(), subject_id: sid, module_id: T.modules.find((m) => m.subject_id === sid && m.order === b.n).id, author_id: author, pinned: true,
           title: `${b.title}: questions and discussion`, body: `Use this thread for questions about ${b.title} (units ${b.units[0].n}–${b.units.at(-1).n}). Share examples, ask about anything unclear in the study material or the lectures, and help each other. Faculty will answer here.` });
+      }
+      if (s.lab) {
+        const mid = uuid(), cid = uuid();
+        T.modules.push({ id: mid, subject_id: sid, order: s.blocks.length + 1, title: "Lab work", description: "Practical exercises for this subject" });
+        T.chapters.push({ id: cid, module_id: mid, order: 1, title: "Lab manual and practical record", unlock_rule: { type: "none" }, estimated_hours: 10 });
+        T.content_items.push({ id: uuid(), chapter_id: cid, order: 1, type: "pdf", title: `${s.name}: lab manual`, file_ref: `${PROG.toLowerCase()}/${s.lab}`, published_at: now, is_downloadable: false, created_by: author, version: 1 });
+        T.assignments.push({ id: uuid(), subject_id: sid, chapter_id: cid, title: "Lab record", max_marks: 20, created_by: author,
+          instructions: "Work through the exercises in the lab manual. For each one, record the aim, your program or solution, its output (screenshots are fine) and what you learned. Upload the full record as one PDF.",
+          rubric: [{ criterion: "Exercises completed", max: 8 }, { criterion: "Correct, working solutions", max: 8 }, { criterion: "Presentation of the record", max: 4 }] });
+        T.forum_threads.push({ id: uuid(), subject_id: sid, module_id: mid, author_id: author, pinned: true, title: "Lab work: questions and help",
+          body: "Stuck on a lab exercise? Post your code and the error you see here. Faculty and classmates will help." });
+        assignments++;
       }
       const total = s.mcq.length;
       if (total) {

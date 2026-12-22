@@ -1,5 +1,5 @@
 # Step 1a: find unit start pages in each SLM PDF from the body ("UNIT n" + "n.1 Objectives").
-# Usage: python slm_body.py <dir with BBCxxx.pdf>  -> writes structure.json in that dir
+# Usage: python slm_body.py <dir with <CODE>.pdf, e.g. BBC101.pdf>  -> writes structure.json in that dir
 import sys, os
 os.chdir(sys.argv[1] if len(sys.argv) > 1 else ".")
 import pymupdf, re, json, glob
@@ -59,7 +59,7 @@ def analyse(f):
         u["end"] = (min(bstarts) if bstarts else nxt) - 1
     return {"pages": len(d), "units": units}
 res = {}
-for f in sorted(glob.glob("BBC*.pdf")):
+for f in sorted(glob.glob("[A-Z]*[0-9].pdf")):
     code = f[:6]; r = analyse(f); res[code] = r
     us = r["units"]
     blocks = {}

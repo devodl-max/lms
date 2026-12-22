@@ -34,7 +34,7 @@ def toc(d, first_unit_page):
     return clean
 FIX = {r"\bMarkting\b": "Marketing", r"\bCopmetitive\b": "Competitive", r"\bTergetting\b": "Targeting", r"\bTargetting\b": "Targeting", r"\bInflaction\b": "Inflation", r"\bPlocies\b": "Policies", r"\bProtectionsim\b": "Protectionism", r"\bPrefernce\b": "Preference", r"Its’ Need": "Its Need", r"&(?=\S)": "& ", r"\bdecoding the difference\b": "Decoding the Difference"}
 res = {}
-for f in sorted(glob.glob("BBC*.pdf")):
+for f in sorted(glob.glob("[A-Z]*[0-9].pdf")):
     code = f[:6]; d = pymupdf.open(f); s = S[code]
     units = {u["n"]: u for u in s["units"]}
     first = min(u["start"] for u in s["units"])

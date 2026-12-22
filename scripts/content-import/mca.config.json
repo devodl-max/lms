@@ -1,0 +1,86 @@
+{
+ "programme": "MCA",
+ "subjects": [
+  {"code": "MCA101", "sem": 1, "name": "Programming in C"},
+  {"code": "MCA102", "sem": 1, "name": "Advanced DBMS"},
+  {"code": "MCA103", "sem": 1, "name": "Computer System Architecture"},
+  {"code": "MCA104", "sem": 1, "name": "Discrete Mathematics"},
+  {"code": "MCA105", "sem": 1, "name": "Advanced Operating System"},
+  {"code": "MCA106", "sem": 1, "name": "Professional Communication"},
+  {"code": "MCA109", "sem": 2, "name": "Data Structure using C"},
+  {"code": "MCA110", "sem": 2, "name": "Internet and Web Technology"},
+  {"code": "MCA111", "sem": 2, "name": "Computer Network and Data Communication"},
+  {"code": "MCA112", "sem": 2, "name": "Python Programming"},
+  {"code": "MCA113", "sem": 2, "name": "Advanced Java Programming"},
+  {"code": "MCA114", "sem": 2, "name": "Blockchain Architecture Design"},
+  {"code": "MCA401", "sem": 4, "name": "Computer Graphics"}
+ ],
+ "videoTopics": {
+  "MCA101": [
+   {"match": "Introduction to Programming Language", "block": 1},
+   {"match": "Decision Making and Branching", "block": 2},
+   {"match": "User-Defined Functions", "block": 3},
+   {"match": "Pointers", "block": 4}
+  ],
+  "MCA102": [
+   {"match": "Introduction of  Database Concepts", "block": 1},
+   {"match": "Relational and ER Models", "block": 2},
+   {"match": "Normalisation", "block": 3},
+   {"match": "VDO_EXTRA_01", "block": 1},
+   {"match": "VDO_EXTRA_05", "block": 4}
+  ],
+  "MCA103": [
+   {"match": "Digital Electronic Principles", "block": 1},
+   {"match": "Register Transfer and Micro operations", "block": 2},
+   {"match": "Basic Computer Organization", "block": 3},
+   {"match": "Processor and Control Unit", "block": 4}
+  ],
+  "MCA104": [
+   {"match": "FUNDAMENTALS OF DISCRETE MATHEMATICS", "block": 1},
+   {"match": "Graph Theory", "block": 3},
+   {"match": "Prepositional Logic", "block": 4}
+  ],
+  "MCA105": [
+   {"match": "Introduction & System Structures", "block": 1},
+   {"match": "Process management", "block": 2},
+   {"match": "Deadlock Handling", "block": 3},
+   {"match": "Memory Management", "block": 4}
+  ],
+  "MCA109": [
+   {"match": "Introduction_", "block": 1},
+   {"match": "Stack_", "block": 2}
+  ],
+  "MCA110": [
+   {"match": "Introduction to Internet and web technology", "block": 1},
+   {"match": "HTML_", "block": 2},
+   {"match": "Style sheets", "block": 3},
+   {"match": "XML_", "block": 4}
+  ],
+  "MCA112": [
+   {"match": "Introduction to Python", "block": 1},
+   {"match": "Python Data Structure and Programming Constructs", "block": 2},
+   {"match": "Object-oriented programming", "block": 3},
+   {"match": "VDO_EXTRA_01", "block": 1},
+   {"match": "VDO_EXTRA_02", "block": 2}
+  ],
+  "MCA113": [
+   {"match": "Introduction to Java", "block": 1},
+   {"match": "Object-Oriented Programming Overview", "block": 2},
+   {"match": "Exception Handling, Threading", "block": 2},
+   {"match": "Purpose of Built-In Exceptions", "block": 2},
+   {"match": "Steps to Create Custom Exceptions", "block": 2},
+   {"match": "Multithreading", "block": 3},
+   {"match": "The Role of Thread Class", "block": 3},
+   {"match": "Applets and Event Handling", "block": 3},
+   {"match": "Packages and Interfaces", "block": 4}
+  ]
+ },
+ "unitFix": {
+  "MCA111": [
+   {"n": 3, "title": "Networking Models, Protocols, and Signal Fundamentals", "start": 43, "block": 1},
+   {"n": 4, "title": "Data Transmission Fundamentals and Encoding Techniques", "start": 79, "block": 1},
+   {"n": 11, "title": "Connecting LANs and Backbone Networks", "start": 220, "block": 3}
+  ]
+ },
+ "qbUnitIsBlock": ["MCA114"]
+}

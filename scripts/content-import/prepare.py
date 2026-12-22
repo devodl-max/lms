@@ -126,13 +126,25 @@ for s in cfg["subjects"]:
         n_units = max(n_units, *[int(k) for k in titles_cfg] or [0])
         blk = lambda n: next((int(b) for b, (a, z) in blocks_cfg.items() if a <= n <= z), 1 + (n - 1) * 4 // n_units)
         u = {"units": [{"n": n, "title": titles_cfg.get(str(n), f"Unit {n}"), "block": blk(n), "start": None, "end": None} for n in range(1, n_units + 1)]}
+    # units the PDF scan missed: {"n", "title", "start" (0-based page), "block"}; ends are recomputed from the next start
+    fixes = cfg.get("unitFix", {}).get(code, [])
+    if fixes and u.get("units"):
+        have = {x["n"] for x in u["units"]}
+        u["units"] += [{**f, "end": None} for f in fixes if f["n"] not in have]
+        u["units"].sort(key=lambda x: x["start"])
+        last = u["units"][-1]["end"]
+        for x, nxt in zip(u["units"], u["units"][1:] + [None]):
+            x["end"] = nxt["start"] - 1 if nxt else (last if last is not None else x["start"])
+        assert [x["n"] for x in u["units"]] == sorted(x["n"] for x in u["units"]), f"{code}: unit order after fixes"
     pdf = pymupdf.open(os.path.join(work, code + ".pdf")) if os.path.exists(os.path.join(work, code + ".pdf")) else None
     os.makedirs(os.path.join(out_dir, code), exist_ok=True)
     nblocks = max(x["block"] for x in u["units"])
     blocks = {b: {"n": b, "units": []} for b in range(1, nblocks + 1)}
     gl_lower = [(g, re.compile(r"(?i)\b" + re.escape(g["term"]) + r"\b")) for g in glossary]
     for x in u["units"]:
-        unit = {"n": x["n"], "title": x["title"], "pdf": None, "pages": 0, "keyterms": []}
+        title = re.sub(r"\s*Page \d+ of \d+.*$", "", x["title"]).strip(" \"'“”")  # page footers caught by the contents scan
+        title = cfg.get("unitTitleFix", {}).get(code, {}).get(str(x["n"]), title)
+        unit = {"n": x["n"], "title": title, "pdf": None, "pages": 0, "keyterms": []}
         if pdf is not None and x["start"] is not None:
             part = pymupdf.open(); part.insert_pdf(pdf, from_page=x["start"], to_page=x["end"])
             rel = f"{code}/unit-{x['n']:02d}.pdf"
@@ -149,8 +161,11 @@ for s in cfg["subjects"]:
         b["title"] = f"Block {b['n']}: {t}" if t and len(t) <= 60 and "…" not in t else f"Block {b['n']} (Units {first}–{last})"
         b["videos"] = []
     unit_block = {x["n"]: x["block"] for x in u["units"]}
+    by_block = code in cfg.get("qbUnitIsBlock", [])  # the bank's "unit" column holds the block number
     for q in mcq + desc:
-        if q["unit"] not in unit_block: q["unit"] = None
+        if by_block: q["block"], q["unit"] = (q["unit"] if q["unit"] in blocks else None), None
+        elif q["unit"] not in unit_block: q["unit"] = None
+    if by_block: subj["notes"].append("The question bank is tagged by block, not unit: unit quizzes draw from the whole block.")
     unmatched = []
     for v in videos_all.get(code, []):
         bn = video_block(code, v["title"], nblocks)
@@ -166,6 +181,13 @@ for s in cfg["subjects"]:
     if unmatched: subj["notes"].append(f"{len(unmatched)} video(s) without a unit number were added to the last block: " + ", ".join(unmatched))
     if not videos_all.get(code): subj["notes"].append("No video folder for this subject.")
     subj["blocks"] = list(blocks.values())
+    lab = os.path.join(work, "lab", code + ".pdf")
+    if os.path.exists(lab):
+        import shutil; shutil.copy(lab, os.path.join(out_dir, code, "lab-manual.pdf")); subj["lab"] = f"{code}/lab-manual.pdf"
+    alm = os.path.join(work, "alm", code + ".xlsx")
+    if os.path.exists(alm):
+        links = [norm(c) for r in next(iter(sheets(alm).values()))[1:] for c in r if re.match(r"https?://", norm(c))]
+        subj["links"] = list(dict.fromkeys(links))
     bundle["subjects"].append(subj)
     per_unit = {}
     for q in mcq: per_unit[q["unit"]] = per_unit.get(q["unit"], 0) + 1
