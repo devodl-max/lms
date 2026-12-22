@@ -1,10 +1,10 @@
 // Step 3: load a prepared programme bundle into the LMS.
 //
-//   node scripts/content-import/import.mjs <out dir from prepare.py> [--dry] [--no-upload]
+//   node scripts/content-import/import.mjs <out dir from prepare.py> [--dry] [--no-upload] [--remove-others]
 //
 // 1. Uploads each unit PDF to the private `content` bucket at <programme>/<CODE>/unit-NN.pdf (upsert, so re-runs are safe).
 // 2. In ONE transaction (rolled back with --dry):
-//    - keeps the target programme row, its semesters and batches; removes every other programme;
+//    - keeps the target programme row, its semesters and batches; with --remove-others, removes every other programme
 //      moves every enrolment / application / mentor assignment / study group from the removed programmes to the
 //      target programme (same intake label, else the newest batch) so existing accounts keep working;
 //    - deletes all subjects of the target programme (sample ones or a previous import) and creates them from the bundle:
@@ -79,7 +79,8 @@ async function build() {
     const [admin] = await q("select id from profiles where 'super_admin' = any(roles::text[]) order by created_at limit 1");
     const author = admin.id;
     const sems = Object.fromEntries((await q("select number, id from semesters where program_id = $1", [P])).map((r) => [r.number, r.id]));
-    const others = (await q("select id, code from programs where id <> $1", [P]));
+    // other programmes are removed only with --remove-others (used once, to replace the demo programmes with BBA)
+    const others = flags.includes("--remove-others") ? await q("select id, code from programs where id <> $1", [P]) : [];
     const otherIds = others.map((o) => o.id);
     console.log(`removing programmes: ${others.map((o) => o.code).join(", ") || "none"}`);
 

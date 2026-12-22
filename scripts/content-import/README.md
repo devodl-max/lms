@@ -21,12 +21,12 @@ They were first used for BBA (BBC101–BBC306) on 22 Dec 2026.
 4. **Import:** run this from the repo root:
 
    ```
-   node scripts/content-import/import.mjs <work>/out [--dry] [--no-upload]
+   node scripts/content-import/import.mjs <work>/out [--dry] [--no-upload] [--remove-others]
    ```
 
    - It uploads the unit PDFs to the private `content` bucket, then rebuilds the programme in one transaction. `--dry` rolls the transaction back.
    - Re-running it replaces the programme's subjects.
-   - It also **removes every other programme**, after moving their enrolments, applications, mentor assignments and groups to this programme.
+   - Only with `--remove-others` does it also **remove every other programme**, after moving their enrolments, applications, mentor assignments and groups to this programme. The BBA import used it to replace the demo programmes; never use it once a second real programme exists.
    - Use `--dry` first, and take a backup.
 
 ## What each subject gets
