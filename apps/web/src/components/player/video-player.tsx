@@ -70,7 +70,8 @@ export function VideoPlayer({ contentItemId, primaryUrl, backupUrl, subtitlesUrl
   const [cpResult, setCpResult] = React.useState<Awaited<ReturnType<typeof answerEmbeddedQuiz>> | null>(null);
   const [cpBusy, setCpBusy] = React.useState(false);
   const doneCps = React.useRef<Set<string>>(new Set());
-  // Set while a checkpoint is open, so nothing (keyboard, media keys, a late play() call) can restart the video behind it.
+  // Set while a checkpoint is open, so nothing (keyboard, media keys, a late play() call) can restart the video behind it;
+  // cleared by continueVideo once the learner has answered.
   const cpOpen = React.useRef(false);
   const watched = React.useRef(initialWatched);
   const lastTick = React.useRef<number | null>(null);
