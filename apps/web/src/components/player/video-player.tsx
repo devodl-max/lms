@@ -70,6 +70,8 @@ export function VideoPlayer({ contentItemId, primaryUrl, backupUrl, subtitlesUrl
   const [cpResult, setCpResult] = React.useState<Awaited<ReturnType<typeof answerEmbeddedQuiz>> | null>(null);
   const [cpBusy, setCpBusy] = React.useState(false);
   const doneCps = React.useRef<Set<string>>(new Set());
+  // Set while a checkpoint is open, so nothing (keyboard, media keys, a late play() call) can restart the video behind it.
+  const cpOpen = React.useRef(false);
   const watched = React.useRef(initialWatched);
   const lastTick = React.useRef<number | null>(null);
   const askedDone = React.useRef(false);
@@ -177,6 +179,7 @@ export function VideoPlayer({ contentItemId, primaryUrl, backupUrl, subtitlesUrl
     if (!activeCp) {
       const cp = checkpoints.find((c) => !doneCps.current.has(c.quizId) && t >= c.timestamp && t < c.timestamp + 3);
       if (cp && cp.questions.length) {
+        cpOpen.current = true;
         el.pause();
         setCpAnswers({});
         setCpResult(null);
@@ -196,6 +199,7 @@ export function VideoPlayer({ contentItemId, primaryUrl, backupUrl, subtitlesUrl
   }
   function continueVideo() {
     if (activeCp) doneCps.current.add(activeCp.quizId);
+    cpOpen.current = false;
     setActiveCp(null);
     videoRef.current?.play().catch(() => {});
   }
@@ -236,6 +240,7 @@ export function VideoPlayer({ contentItemId, primaryUrl, backupUrl, subtitlesUrl
               className={cn("aspect-video w-full", audioOnly && "h-16 bg-ink")}
               onTimeUpdate={onTimeUpdate}
               onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
+              onPlay={(e) => { if (cpOpen.current) e.currentTarget.pause(); }}
               onPause={() => flush()}
               onEnded={() => flush(true)}
               onError={() => {

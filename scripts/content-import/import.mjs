@@ -57,12 +57,19 @@ async function upload() {
 const db = new pg.Client({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
 const q = (sql, params) => db.query(sql, params).then((r) => r.rows);
 async function insert(table, rows) {
-  if (!rows.length) return;
-  const cols = Object.keys(rows[0]);
-  for (let i = 0; i < rows.length; i += 500) {
-    const part = rows.slice(i, i + 500);
-    const list = cols.map((c) => `"${c}"`).join(", ");
-    await q(`insert into public.${table} (${list}) select ${list} from jsonb_populate_recordset(null::public.${table}, $1::jsonb)`, [JSON.stringify(part)]);
+  // Rows of one table can carry different keys (a checkpoint quiz has video fields a unit quiz lacks), so insert each
+  // key set with its own column list: other columns keep their defaults instead of being dropped or nulled.
+  const groups = new Map();
+  for (const r of rows) {
+    const sig = Object.keys(r).sort().join(",");
+    if (!groups.has(sig)) groups.set(sig, []);
+    groups.get(sig).push(r);
+  }
+  for (const [sig, grp] of groups) {
+    const list = sig.split(",").map((c) => `"${c}"`).join(", ");
+    for (let i = 0; i < grp.length; i += 500) {
+      await q(`insert into public.${table} (${list}) select ${list} from jsonb_populate_recordset(null::public.${table}, $1::jsonb)`, [JSON.stringify(grp.slice(i, i + 500))]);
+    }
   }
 }
 

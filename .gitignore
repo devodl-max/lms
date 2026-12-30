@@ -20,3 +20,7 @@ supabase/.temp
 # Status workbook copies the task list, which contains credentials
 docs/LMS Task List*.xlsx
 docs/LMS Task List*Report*.xlsx
+
+# Google service-account keys
+ssu-lms-drive-integration-*.json
+*-service-account*.json
