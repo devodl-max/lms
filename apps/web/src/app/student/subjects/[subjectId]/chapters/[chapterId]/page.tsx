@@ -71,7 +71,7 @@ export default async function ChapterPage({ params, searchParams }: PageProps<"/
           description={`Unlock rule: ${UNLOCK_TEXT[rule] ?? UNLOCK_TEXT.prev_quiz_passed}${prereq ? ` Prerequisite: "${prereq.title}".` : ""}`}
           action={
             <div className="flex flex-col items-center gap-3">
-              {prereq ? <LinkButton href={`/student/subjects/${subjectId}/chapters/${prereq.id}`}><ArrowLeft /> Go to {prereq.title}</LinkButton> : null}
+              {prereq ? <LinkButton href={`/student/subjects/${subjectId}/chapters/${prereq.id}`} className="h-auto min-h-10 max-w-full whitespace-normal py-2 text-center leading-snug"><ArrowLeft /> <span className="min-w-0">Go to {prereq.title}</span></LinkButton> : null}
               {!readOnly ? (
                 <form action={requestUnlock} className="w-full max-w-sm space-y-2 rounded-xl border bg-card p-3 text-left">
                   <input type="hidden" name="chapter_id" value={chapterId} />
@@ -313,7 +313,7 @@ export default async function ChapterPage({ params, searchParams }: PageProps<"/
                 </div>
               ) : null}
               {next ? (
-                nextUnlockedRaw !== false ? <LinkButton href={`/student/subjects/${subjectId}/chapters/${next.id}`} className="w-full" variant="gold">Next chapter: {next.title} <ArrowRight /></LinkButton> : <div className="flex items-center gap-2 rounded-xl bg-muted px-3 py-2 text-sm text-muted-foreground"><Lock className="h-4 w-4 shrink-0" /> <span data-testid="unlock-hint">{unlockHint}</span></div>
+                nextUnlockedRaw !== false ? <LinkButton href={`/student/subjects/${subjectId}/chapters/${next.id}`} className="h-auto min-h-10 w-full whitespace-normal py-2 text-center leading-snug" variant="gold"><span className="min-w-0">Next: {next.title}</span> <ArrowRight /></LinkButton> : <div className="flex items-center gap-2 rounded-xl bg-muted px-3 py-2 text-sm text-muted-foreground"><Lock className="h-4 w-4 shrink-0" /> <span data-testid="unlock-hint">{unlockHint}</span></div>
               ) : <div className="rounded-xl bg-green/10 px-3 py-2 text-sm font-medium text-green">This is the last chapter of the subject.</div>}
             </CardContent>
           </Card>

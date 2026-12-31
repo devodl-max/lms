@@ -37,6 +37,15 @@ for (const code of SUBJECTS) {
     await expect(playlist).toContainText(/\d+ min/);
     await expect(page.getByText("End-of-chapter quiz")).toBeVisible();
     await expect(page.getByText(/study material/i).first()).toBeVisible();
+    // The "Next: Unit n: …" button keeps its label inside, on a laptop and on a phone-width screen.
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const nextBtn = page.getByRole("link", { name: /^Next: / });
+      await expect(nextBtn).toBeVisible();
+      const fits = await nextBtn.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1);
+      expect(fits, `next-chapter button text fits at ${width}px`).toBe(true);
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
     // Second lecture opens from the playlist.
     await playlist.getByRole("link").nth(1).click();
     await expect(playlist.getByRole("link").nth(1)).toHaveAttribute("aria-current", "true", { timeout: 30_000 });
