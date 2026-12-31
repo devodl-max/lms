@@ -146,7 +146,7 @@ export default async function SubjectPage({ params }: PageProps<"/student/subjec
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Personalised learning path</span>
-              {velocity ? <Pill tone={velocity.label === "fast" ? "green" : velocity.label === "slow" ? "gold" : "maroon"} data-testid="pace">{PACE[velocity.label] ?? "On track"} · you {velocity.completed} items, batch median {velocity.median}</Pill> : null}
+              {velocity ? (velocity.completed === 0 && velocity.median === 0 ? <Pill tone="maroon" data-testid="pace">Just getting started</Pill> : <Pill tone={velocity.label === "fast" ? "green" : velocity.label === "slow" ? "gold" : "maroon"} data-testid="pace">{PACE[velocity.label] ?? "On track"} · you {velocity.completed} items, batch median {velocity.median}</Pill>) : null}
             </div>
             {revise.size ? (
               <div className="mt-1 flex flex-wrap gap-1.5">

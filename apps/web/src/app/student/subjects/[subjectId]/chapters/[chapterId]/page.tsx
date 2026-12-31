@@ -23,6 +23,10 @@ import { mediaUrl, proxiedSource, isDriveUrl } from "@/lib/content/media";
 import { recordingHref } from "@/lib/content/recording";
 import { doubtRoom } from "@/lib/chat/threads";
 
+/** "Unit 3: Forest Resources" -> "Unit 3"; other chapters keep "Chapter n". */
+const crumbLabel = (title: string, order: number) => title.match(/^(unit\s*\d+)/i)?.[1] ?? `Chapter ${order}`;
+const fmtMinutes = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? `${m % 60} min` : ""}`.trim() : `${m} min`);
+
 const UNLOCK_TEXT: Record<string, string> = {
   prev_quiz_passed: "Pass the end-of-chapter quiz of the previous chapter (or complete its content when it has no quiz).",
   prev_content_completed: "Complete every content item of the previous chapter.",
@@ -60,7 +64,7 @@ export default async function ChapterPage({ params, searchParams }: PageProps<"/
   if (!unlocked) {
     return (
       <div>
-        <PageHeader title={chapter.title} subtitle={`${subject.code} · Module ${module.order}: ${module.title}`} icon={Lock} crumbs={[{ label: "My subjects", href: "/student/subjects" }, { label: subject.code, href: `/student/subjects/${subjectId}` }, { label: `Chapter ${chapter.order}` }]} />
+        <PageHeader title={chapter.title} subtitle={`${subject.code} · Module ${module.order}: ${module.title}`} icon={Lock} crumbs={[{ label: "My subjects", href: "/student/subjects" }, { label: subject.code, href: `/student/subjects/${subjectId}` }, { label: crumbLabel(chapter.title, chapter.order) }]} />
         <EmptyState
           icon={Lock}
           title="This chapter is locked"
@@ -93,6 +97,8 @@ export default async function ChapterPage({ params, searchParams }: PageProps<"/
   const videos = (items ?? []).filter((i) => i.type === "video");
   const selectedId = typeof sp.item === "string" ? sp.item : undefined;
   const video = videos.find((v) => v.id === selectedId) ?? videos[0] ?? null;
+  const totalVideoMin = Math.round(videos.reduce((t, v) => t + (v.duration_seconds ?? 0), 0) / 60);
+  const unitWord = /^unit\b/i.test(chapter.title) ? "unit" : "chapter";
   const files = (items ?? []).filter((i) => ["pdf", "doc", "ppt", "link", "scorm", "xapi", "audio"].includes(i.type));
   const readings = (items ?? []).filter((i) => i.type === "reading");
   const progMap = new Map((progress ?? []).map((p) => [p.content_item_id, p] as const));
@@ -146,7 +152,7 @@ export default async function ChapterPage({ params, searchParams }: PageProps<"/
         title={chapter.title}
         subtitle={`${subject.code} · Module ${module.order}: ${module.title} · ~${chapter.estimated_hours ?? 2}h · ${chapterDoneCount} of ${chapterItems.length} items done`}
         icon={PlayCircle}
-        crumbs={[{ label: "My subjects", href: "/student/subjects" }, { label: subject.code, href: `/student/subjects/${subjectId}` }, { label: `Chapter ${chapter.order}` }]}
+        crumbs={[{ label: "My subjects", href: "/student/subjects" }, { label: subject.code, href: `/student/subjects/${subjectId}` }, { label: crumbLabel(chapter.title, chapter.order) }]}
         actions={<div className="flex gap-2">{prev ? <LinkButton href={`/student/subjects/${subjectId}/chapters/${prev.id}`} variant="outline" size="sm" className="border-white/40 bg-white/10 text-white hover:bg-white/20"><ArrowLeft /> Prev</LinkButton> : null}{next ? <LinkButton href={nextUnlockedRaw !== false ? `/student/subjects/${subjectId}/chapters/${next.id}` : "#"} variant={nextUnlockedRaw !== false ? "gold" : "outline"} size="sm" className={nextUnlockedRaw === false ? "pointer-events-none opacity-60 border-white/40 bg-white/10 text-white" : ""}>{nextUnlockedRaw !== false ? <>Next <ArrowRight /></> : <><Lock /> Next locked</>}</LinkButton> : null}</div>}
       />
       {readOnly ? <ReadOnlyBanner status={enrolment?.status} /> : null}
@@ -204,12 +210,31 @@ export default async function ChapterPage({ params, searchParams }: PageProps<"/
             </div>
           ) : null}
           {videos.length > 1 ? (
-            <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-              {videos.map((v, i) => (
-                <Link key={v.id} href={`?item=${v.id}`} className={`shrink-0 rounded-xl border px-3 py-2 text-xs ${v.id === video?.id ? "border-primary bg-primary/10 font-semibold" : "bg-card"}`}>
-                  {progMap.get(v.id)?.completed ? <CheckCircle2 className="mr-1 inline h-3 w-3 text-green" /> : null}Video {i + 1}: {v.title}
-                </Link>
-              ))}
+            <div className="mt-3 rounded-2xl border bg-card" data-testid="lecture-playlist">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2 text-sm">
+                <span className="font-semibold">Lectures in this {unitWord} · {videos.length}</span>
+                <span className="text-xs text-muted-foreground">{videos.filter((v) => progMap.get(v.id)?.completed).length} of {videos.length} watched{totalVideoMin ? ` · ${fmtMinutes(totalVideoMin)} in all` : ""}</span>
+              </div>
+              <ol className="max-h-80 divide-y overflow-y-auto">
+                {videos.map((v, i) => {
+                  const pr = progMap.get(v.id);
+                  const current = v.id === video?.id;
+                  const pctWatched = v.duration_seconds && pr?.watch_seconds ? Math.min(100, Math.round((pr.watch_seconds / v.duration_seconds) * 100)) : 0;
+                  return (
+                    <li key={v.id}>
+                      <Link href={`?item=${v.id}`} aria-current={current ? "true" : undefined} className={`flex items-center gap-3 px-3 py-2 text-sm hover:bg-muted/60 ${current ? "bg-primary/5" : ""}`}>
+                        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${pr?.completed ? "bg-green text-white" : current ? "bg-primary text-white" : "bg-muted text-muted-foreground"}`}>{pr?.completed ? <CheckCircle2 className="h-4 w-4" /> : i + 1}</span>
+                        <div className="min-w-0 flex-1">
+                          <div className={`line-clamp-2 ${current ? "font-semibold text-primary" : "font-medium"}`}>{v.title}</div>
+                          {pctWatched > 0 && !pr?.completed ? <div className="mt-1 h-1 w-24 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{ width: `${pctWatched}%` }} /></div> : null}
+                        </div>
+                        {current ? <Pill tone="maroon">Playing</Pill> : null}
+                        {v.duration_seconds ? <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{fmtMinutes(Math.round(v.duration_seconds / 60))}</span> : null}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ol>
             </div>
           ) : null}
         </div>
