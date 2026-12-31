@@ -141,6 +141,8 @@ for subj in S:
         head = max(u["heads"], key=lambda h: cos(v["tvec"], h["vec"])) if u["heads"] and v["has_text"] else None
         hs = cos(v["tvec"], head["vec"]) if head else 0
         topic = nice(head["title"]) if head and hs >= 0.10 else nice(re.sub(r"(?i)^unit\s*\d+\s*[:.-]\s*", "", u["title"]))
+        if len(topic) > 70:  # keep titles readable: cut at a word boundary
+            topic = topic[:70].rsplit(" ", 1)[0].rstrip(",:;-") + "…"
         title = f"{'Revision' if v['revision'] else 'Lecture'} {n} · {topic}"
         review = (not v["has_text"]) or srt[0] < 0.10 or (argmax != v["unit"] and v["sims"][argmax] - v["sims"][v["unit"]] > 0.08)
         plan.append({"id": v["id"], "subject": subj["code"], "block": v["block"], "from_chapter": v["chapter_id"], "to_chapter": u["chapter_id"],

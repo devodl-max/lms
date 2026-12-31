@@ -31,7 +31,7 @@ def head_audio(path, seconds):
     return (np.concatenate(chunks)[: int(seconds * 16000)].astype(np.float32) / 32768.0) if chunks else None
 
 done = json.load(open(a.out, encoding="utf-8")) if os.path.exists(a.out) else {}
-model = WhisperModel(a.model, device="cpu", compute_type="int8", cpu_threads=3)
+model = WhisperModel(a.model, device="cpu", compute_type="int8", cpu_threads=int(os.environ.get("WHISPER_THREADS", "2")))
 files = sorted(f for f in os.listdir(a.dir) if f.endswith(".mp4") and f[:-4] not in done)
 for i, f in enumerate(files, 1):
     vid = f[:-4]
