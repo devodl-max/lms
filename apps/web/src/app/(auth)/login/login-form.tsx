@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { KeyRound, Mail, Lock, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Field } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/primitives";
 import { Captcha } from "@/components/captcha";
 import { ADMISSIONS_ENABLED } from "@/lib/features";
@@ -22,7 +23,7 @@ function PasswordForm({ next, intro, placeholder, action, state, pending, idLabe
         <input type="hidden" name="captcha" value={captcha ?? ""} />
         <input type="hidden" name="next" value={next} />
         <Field label={idLabel}><div className="relative"><Mail className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" /><Input name="email" type="text" inputMode="email" autoCapitalize="none" spellCheck={false} autoComplete="username" required className="pl-10" placeholder={placeholder} /></div></Field>
-        <Field label="Password"><div className="relative"><Lock className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" /><Input name="password" type="password" autoComplete="current-password" required className="pl-10" /></div></Field>
+        <Field label="Password"><div className="relative"><Lock className="pointer-events-none absolute left-3 top-2.5 z-10 h-5 w-5 text-muted-foreground" /><PasswordInput name="password" autoComplete="current-password" required className="pl-10" /></div></Field>
         <div className="-mt-1 text-right text-xs"><Link href="/forgot-password" className="font-semibold text-primary hover:underline">Forgot password?</Link></div>
         <Captcha onToken={setCaptcha} renew={state} />
         {state.error ? <p role="alert" className="text-sm text-destructive">{state.error}</p> : null}

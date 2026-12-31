@@ -173,3 +173,16 @@ test("an imported student signs in with the roll number and sees the current sem
   await expect(page.locator("main").first()).toContainText(`Semester ${process.env.REAL_SEM}`, { timeout: 30_000 });
   await expect(page.getByText("Current semester").first()).toBeVisible();
 });
+
+test("login page: the eye button shows and hides the password", async ({ page }) => {
+  await page.goto("/login?tab=student");
+  const form = page.locator("form").filter({ has: page.locator('input[name="password"]') }).first();
+  const pw = form.locator('input[name="password"]');
+  await pw.fill("Secret-123");
+  await expect(pw).toHaveAttribute("type", "password");
+  await form.getByRole("button", { name: "Show password" }).click();
+  await expect(pw).toHaveAttribute("type", "text");
+  await expect(pw).toHaveValue("Secret-123");
+  await form.getByRole("button", { name: "Hide password" }).click();
+  await expect(pw).toHaveAttribute("type", "password");
+});
