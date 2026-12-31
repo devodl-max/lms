@@ -3,7 +3,8 @@ import { CalendarClock, LockKeyhole } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ensureAttempt, examTitle, loadExam } from "@/lib/exam/attempt-server";
-import { isProctoringSimulated } from "@/lib/exam/proctoring";
+import { isProctoringSimulated, proctoringVendor } from "@/lib/exam/proctoring";
+import { loadReferencePhoto } from "@/lib/exam/reference-photo";
 import { entryState, examOpensAt } from "@/lib/exam/time";
 import { fmtDateTime } from "@/lib/utils";
 import { EmptyState, LinkButton } from "@/components/ui/blocks";
@@ -46,6 +47,8 @@ export default async function ChecksPage({ params }: { params: Promise<{ examId:
   const admin = createAdminClient();
   const { data: profile } = await admin.from("profiles").select("aadhaar_verified, photo_url").eq("id", user.id).maybeSingle();
   const identity = (attempt.identity_check ?? {}) as IdentityCheck;
+  const vendor = proctoringVendor();
+  const reference = vendor === "inapp" ? await loadReferencePhoto(user.id) : null;
 
   return (
     <ChecksWizard
@@ -56,6 +59,8 @@ export default async function ChecksPage({ params }: { params: Promise<{ examId:
       initialIdentity={identity}
       serverNow={new Date().toISOString()}
       simulateCamera={isProctoringSimulated()}
+      inapp={vendor === "inapp"}
+      reference={reference}
     />
   );
 }

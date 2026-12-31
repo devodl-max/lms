@@ -1,4 +1,8 @@
-export type ProctoringVendor = "mock" | "mettl";
+/**
+ * mock: simulated flags for demos and tests. inapp: SSU's own proctoring (AI runs in the candidate's browser, flags and
+ * evidence live in our database). mettl / ig: third-party services behind the same interface.
+ */
+export type ProctoringVendor = "mock" | "inapp" | "mettl" | "ig";
 
 export type ProctoringFlagType =
   | "tab_switch"
@@ -6,7 +10,10 @@ export type ProctoringFlagType =
   | "no_face"
   | "gaze_away"
   | "audio_detected"
-  | "phone_detected";
+  | "phone_detected"
+  | "object_detected"
+  | "screen_share_stopped"
+  | "multiple_monitors";
 
 export type FlagSeverity = "low" | "medium" | "high";
 
@@ -41,6 +48,12 @@ export interface VerifyIdentityInput {
   sessionRef: string;
   photoDataUrl: string;
   idDocDataUrl?: string;
+  /**
+   * In-app proctoring: the face comparison done in the candidate's browser against the reference photo on record.
+   * A browser result can be tampered with, so it only decides whether a government ID is asked for; the stored
+   * photos are always available to the proctor, whose decision is final.
+   */
+  clientMatch?: { score: number; distance: number | null; referenceFound: boolean; facesInPhoto: number };
 }
 
 export interface VerifyIdentityResult {

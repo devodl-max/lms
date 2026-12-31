@@ -24,3 +24,11 @@ docs/LMS Task List*Report*.xlsx
 # Google service-account keys
 ssu-lms-drive-integration-*.json
 *-service-account*.json
+
+# Vendor proposals and API collections (confidential)
+IG_Proctoring_*.docx
+ig-proctoring*.json
+
+# Proctoring AI runtime/models copied from node_modules at build time
+apps/web/public/proctoring/wasm/
+apps/web/public/proctoring/faceapi/

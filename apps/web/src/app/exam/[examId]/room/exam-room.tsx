@@ -2,7 +2,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { AlertTriangle, Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, CloudOff, CloudUpload, Eraser, Eye, Maximize2, Save, Send, ShieldAlert, WifiOff } from "lucide-react";
+import { AlertTriangle, Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, CloudOff, CloudUpload, Eraser, Eye, Maximize2, MonitorUp, Save, Send, ShieldAlert, WifiOff } from "lucide-react";
 import { cn, fmtTime } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +10,8 @@ import { Dialog, DialogContent, DialogClose } from "@/components/ui/primitives";
 import { fmtDuration } from "@/lib/exam/time";
 import { TYPE_LABEL, flagLabel, type AnswerMap, type AnswerValue, type QuestionType, type RoomQuestion, type ScratchpadData } from "@/lib/exam/types";
 import { useExamHeader } from "../../_components/exam-shell";
-import { Webcam } from "../../_components/webcam";
+import { Webcam, type WebcamHandle } from "../../_components/webcam";
+import { useInappProctoring } from "./use-inapp-proctoring";
 import { getAttemptStatus, recordProctoringEvent, saveAnswers, simulateAiFlags, submitAttempt } from "../actions";
 import { Palette, isAnswered } from "./palette";
 import { QuestionView } from "./question-view";
@@ -24,6 +25,8 @@ type Props = {
   serverNow: string;
   /** Mock proctoring only: use the synthetic test-mode camera when no webcam is available. */
   simulateCamera?: boolean;
+  /** SSU's own proctoring: in-browser AI, full-screen share and evidence snapshots. */
+  inapp?: boolean;
 };
 
 const AUTOSAVE_MS = 15_000;
@@ -34,7 +37,7 @@ const SECTION_ORDER: QuestionType[] = ["mcq", "true_false", "match", "short", "l
 
 type SaveState = "saved" | "dirty" | "saving" | "offline" | "error";
 
-export function ExamRoom({ exam, attempt, questions, endsAt, serverNow, simulateCamera = false }: Props) {
+export function ExamRoom({ exam, attempt, questions, endsAt, serverNow, simulateCamera = false, inapp = false }: Props) {
   const router = useRouter();
   const header = useExamHeader();
   const localKey = `ssu-exam-${attempt.id}`;
@@ -60,6 +63,10 @@ export function ExamRoom({ exam, attempt, questions, endsAt, serverNow, simulate
   latest.current.answers = answers;
   latest.current.scratch = scratch;
   const warned = React.useRef(new Set<number>());
+  const camRef = React.useRef<WebcamHandle>(null);
+  const [camStream, setCamStream] = React.useState<MediaStream | null>(null);
+  const isDone = React.useCallback(() => latest.current.done, []);
+  const proctor = useInappProctoring({ enabled: inapp, attemptId: attempt.id, camera: camStream, done: isDone, onFlags: setFlagCount });
   const lastBlur = React.useRef(0);
 
   const marked = React.useMemo(() => new Set(scratch.marked), [scratch.marked]);
@@ -263,7 +270,7 @@ export function ExamRoom({ exam, attempt, questions, endsAt, serverNow, simulate
 
   /* ---------- mock AI monitoring + status poll ---------- */
   React.useEffect(() => {
-    if (!exam.aiMonitoring) return;
+    if (!exam.aiMonitoring || inapp) return;
     const i = setInterval(async () => {
       if (latest.current.done || !navigator.onLine) return;
       const r = await simulateAiFlags({ attemptId: attempt.id }).catch(() => null);
@@ -272,7 +279,7 @@ export function ExamRoom({ exam, attempt, questions, endsAt, serverNow, simulate
       for (const f of r.flags) toast.message(`AI monitoring: ${flagLabel(f.type)}`, { description: f.note ?? "Please keep your eyes on the screen and stay alone in the room.", icon: <Eye className="h-4 w-4" />, duration: 5000 });
     }, AI_POLL_MS);
     return () => clearInterval(i);
-  }, [attempt.id, exam.aiMonitoring]);
+  }, [attempt.id, exam.aiMonitoring, inapp]);
 
   React.useEffect(() => {
     const i = setInterval(async () => {
@@ -372,6 +379,16 @@ export function ExamRoom({ exam, attempt, questions, endsAt, serverNow, simulate
 
   return (
     <div className="mx-auto grid max-w-[1600px] gap-4 p-3 md:p-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+      {inapp && !proctor.screenLive ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/95 p-6 text-white" role="dialog" aria-modal="true" aria-label="Share your screen">
+          <div className="max-w-md text-center">
+            <MonitorUp className="mx-auto h-14 w-14 text-gold" />
+            <h1 className="mt-4 font-display text-2xl font-semibold">Share your entire screen to continue</h1>
+            <p className="mt-2 text-sm text-white/80">Screen sharing is required for this exam. The timer keeps running and your answers are saved. Choose “Entire screen” when the browser asks.</p>
+            <Button className="mt-6" variant="gold" onClick={() => void proctor.shareAgain()}><MonitorUp /> Share entire screen</Button>
+          </div>
+        </div>
+      ) : null}
       <div className="min-w-0 space-y-3">
         {offline ? (
           <div className="flex items-center gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"><WifiOff className="h-4 w-4" /> You are offline. Answers are being saved on this device and will sync automatically when the connection returns. The timer keeps running.</div>
@@ -445,10 +462,10 @@ export function ExamRoom({ exam, attempt, questions, endsAt, serverNow, simulate
           <Scratchpad value={scratch} onChange={patchScratch} />
         </div>
         <div className="ssu-card flex items-center gap-3 p-3">
-          <Webcam allowSimulated={simulateCamera} className="h-16 w-24 shrink-0" />
+          <Webcam ref={camRef} audio={inapp} allowSimulated={simulateCamera} className="h-16 w-24 shrink-0" onStatus={(st) => { if (inapp && st.camera) setCamStream(camRef.current?.stream ?? null); }} />
           <div className="min-w-0 text-xs">
-            <div className="flex items-center gap-1.5 font-semibold"><span className="h-2 w-2 animate-pulse rounded-full bg-green" /> AI proctoring active</div>
-            <div className="text-muted-foreground">Eye-tracking, face &amp; audio monitoring on. {flagCount ? <Badge variant="destructive" className="ml-1">{flagCount} flag{flagCount === 1 ? "" : "s"}</Badge> : null}</div>
+            <div className="flex items-center gap-1.5 font-semibold"><span className={cn("h-2 w-2 animate-pulse rounded-full", !inapp || proctor.ai.ready ? "bg-green" : "bg-gold")} /> {inapp && !proctor.ai.ready ? "Starting AI proctoring…" : "AI proctoring active"}</div>
+            <div className="text-muted-foreground">{inapp ? "Face, gaze, objects, audio and screen are monitored." : "Eye-tracking, face & audio monitoring on."} {flagCount ? <Badge variant="destructive" className="ml-1">{flagCount} flag{flagCount === 1 ? "" : "s"}</Badge> : null}</div>
           </div>
         </div>
         <Button variant="success" className="w-full lg:hidden" onClick={() => setConfirmOpen(true)}><Send /> Submit exam</Button>

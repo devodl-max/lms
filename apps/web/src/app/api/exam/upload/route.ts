@@ -48,6 +48,11 @@ export async function POST(req: Request) {
   const bytes = Buffer.from(await file.arrayBuffer());
   const { error } = await admin.storage.from("exam-media").upload(path, bytes, { contentType: type, upsert: true });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  // A government ID can be uploaded after the face check (when the face did not match): record it on the attempt.
+  if (kind === "id") {
+    const identity = (full.identity_check && typeof full.identity_check === "object" ? full.identity_check : {}) as Record<string, unknown>;
+    await admin.from("exam_attempts").update({ identity_check: { ...identity, id_ref: `exam-media/${path}`, id_uploaded_at: new Date().toISOString() } as never }).eq("id", attemptId);
+  }
   await logActivity(kind === "id" ? "exam.identity_upload" : "exam.upload", "exam_attempt", attemptId, { path, size: file.size, type, question_id: questionId || undefined });
   return NextResponse.json({ path, name: file.name, size: file.size, type });
 }

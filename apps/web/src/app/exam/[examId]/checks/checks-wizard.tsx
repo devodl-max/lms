@@ -2,7 +2,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight, BadgeCheck, Camera, CheckCircle2, Eye, FileImage, Fingerprint, Loader2, Maximize2, Mic, Monitor, PlayCircle, ScanFace, ShieldCheck, Wifi, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, BadgeCheck, BrainCircuit, Camera, CheckCircle2, Eye, FileImage, Fingerprint, Laptop, Loader2, Maximize2, Mic, Monitor, MonitorUp, PlayCircle, ScanFace, ShieldCheck, Wifi, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Steps } from "@/components/ui/blocks";
@@ -15,6 +15,9 @@ import type { DeviceInfo, IdentityCheck } from "@/lib/exam/types";
 import { useExamHeader } from "../../_components/exam-shell";
 import { Webcam, type WebcamHandle, type WebcamStatus } from "../../_components/webcam";
 import { startAttempt, verifyIdentityAction } from "../actions";
+import { compareFaces, preloadFaceMatch } from "../../_components/face-match";
+import { loadProctorModels } from "../../_components/proctor-ai";
+import { currentScreen, deviceCheck, hasExtendedDisplay, requestScreenShare } from "../../_components/screen-share";
 
 type ExamInfo = { id: string; title: string; startsAt: string; endsAt: string; durationMinutes: number; graceMinutes: number; maxMarks: number; config: Record<string, unknown> };
 const STEPS = ["Device & browser", "Identity", "Rules & consent", "Start"];
@@ -65,7 +68,7 @@ function CheckRow({ ok, label, hint, icon: Icon, pending }: { ok: boolean | null
   );
 }
 
-export function ChecksWizard({ exam, attemptId, aadhaarVerified, studentName, initialIdentity, serverNow, simulateCamera = false }: { exam: ExamInfo; attemptId: string; aadhaarVerified: boolean; studentName: string; initialIdentity: IdentityCheck; serverNow: string; simulateCamera?: boolean }) {
+export function ChecksWizard({ exam, attemptId, aadhaarVerified, studentName, initialIdentity, serverNow, simulateCamera = false, inapp = false, reference = null }: { exam: ExamInfo; attemptId: string; aadhaarVerified: boolean; studentName: string; initialIdentity: IdentityCheck; serverNow: string; simulateCamera?: boolean; /** SSU's own proctoring: laptop/desktop only, full-screen share, face match against the photo on record. */ inapp?: boolean; reference?: { dataUrl: string; ref: string } | null }) {
   const router = useRouter();
   const header = useExamHeader();
   const [step, setStep] = React.useState(0);
@@ -79,6 +82,11 @@ export function ChecksWizard({ exam, attemptId, aadhaarVerified, studentName, in
   const [media, setMedia] = React.useState<WebcamStatus | null>(null);
   const [mediaRequested, setMediaRequested] = React.useState(false);
   const camRef = React.useRef<WebcamHandle>(null);
+  const [device, setDevice] = React.useState<ReturnType<typeof deviceCheck> | null>(null);
+  const [screenShared, setScreenShared] = React.useState(false);
+  const [screenError, setScreenError] = React.useState<string | null>(null);
+  const [extended, setExtended] = React.useState(false);
+  const [ai, setAi] = React.useState<{ ok: boolean | null; note?: string }>({ ok: null });
 
   // Step 2: identity
   const [photo, setPhoto] = React.useState<string | null>(null);
@@ -87,6 +95,9 @@ export function ChecksWizard({ exam, attemptId, aadhaarVerified, studentName, in
   const [uploadingId, setUploadingId] = React.useState(false);
   const [verifying, setVerifying] = React.useState(false);
   const [identity, setIdentity] = React.useState<{ score: number; passed: boolean; liveness: boolean } | null>(initialIdentity.face_match_score !== undefined ? { score: initialIdentity.face_match_score, passed: !!initialIdentity.passed, liveness: !!initialIdentity.liveness_passed } : null);
+  const [identityAck, setIdentityAck] = React.useState(!!initialIdentity.review_ack_at);
+  const [matchNote, setMatchNote] = React.useState<string | null>(null);
+  const needsId = inapp && !!identity && !identity.passed;
 
   // Step 3: consent
   const [consentProctor, setConsentProctor] = React.useState(false);
@@ -103,18 +114,38 @@ export function ChecksWizard({ exam, attemptId, aadhaarVerified, studentName, in
     const i = setInterval(tick, 1000);
     setScreenOk(window.innerWidth >= 1024 && window.innerHeight >= 600);
     setFsOk(!!document.fullscreenEnabled);
+    if (inapp) {
+      setDevice(deviceCheck());
+      setScreenShared(!!currentScreen());
+      setExtended(hasExtendedDisplay());
+      // Load the AI models now (a few MB, once) so the exam room starts monitoring at once; this also proves the
+      // device can run them.
+      preloadFaceMatch();
+      loadProctorModels().then((m) => setAi({ ok: true, note: m.delegate === "GPU" ? "Running on the graphics chip" : "Running on the processor" })).catch((e) => setAi({ ok: false, note: (e as Error)?.message }));
+    }
+    const ext = window.setInterval(() => inapp && setExtended(hasExtendedDisplay()), 3000);
     const onResize = () => setScreenOk(window.innerWidth >= 1024 && window.innerHeight >= 600);
     window.addEventListener("resize", onResize);
     return () => {
       clearInterval(i);
+      clearInterval(ext);
       window.removeEventListener("resize", onResize);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const startsIn = Math.round((Date.parse(exam.startsAt) - now) / 1000);
-  const deviceOk = !!screenOk && !!online && !!fsOk && !!media?.camera;
-  const deviceSoftOk = !!online && !!media?.camera; // small screens get a warning, not a block
+  const inappOk = !inapp || (!!device && !device.mobile && device.chromium && screenShared && !extended && !!media?.mic);
+  const deviceOk = !!screenOk && !!online && !!fsOk && !!media?.camera && inappOk;
+  const deviceSoftOk = !!online && !!media?.camera && inappOk; // small screens get a warning, not a block
+
+  async function shareScreen() {
+    setScreenError(null);
+    const r = await requestScreenShare();
+    if (!r.ok) return setScreenError(r.error);
+    setScreenShared(true);
+    r.stream.getVideoTracks()[0]?.addEventListener("ended", () => setScreenShared(false));
+  }
 
   function capture() {
     const url = camRef.current?.capture(480, 0.7);
@@ -147,11 +178,23 @@ export function ChecksWizard({ exam, attemptId, aadhaarVerified, studentName, in
   async function verify() {
     if (!photo) return toast.error("Capture your photo first");
     setVerifying(true);
-    const r = await verifyIdentityAction({ attemptId, photoDataUrl: photo, idPath: idPath ?? undefined });
+    let clientMatch: { score: number; distance: number | null; referenceFound: boolean; facesInPhoto: number } | undefined;
+    if (inapp) {
+      try {
+        const m = await compareFaces(photo, reference?.dataUrl ?? null);
+        clientMatch = { score: m.score, distance: m.distance, referenceFound: m.referenceFound, facesInPhoto: m.facesInPhoto };
+        setMatchNote(m.facesInPhoto === 0 ? "No face was found in your photo. Face the camera in good light and retake it." : m.facesInPhoto > 1 ? "More than one face is in your photo. Make sure you are alone and retake it." : !reference ? "We have no photo of you on record to compare with." : !m.referenceFound ? "The photo on our records could not be read." : null);
+      } catch {
+        clientMatch = { score: 0, distance: null, referenceFound: !!reference, facesInPhoto: 0 };
+        setMatchNote("Face matching could not run on this device.");
+      }
+    }
+    const r = await verifyIdentityAction({ attemptId, photoDataUrl: photo, idPath: idPath ?? undefined, clientMatch, referenceRef: reference?.ref ?? null });
     setVerifying(false);
     if (!r.ok) return toast.error(r.error);
     setIdentity({ score: r.score, passed: r.passed, liveness: r.liveness });
-    if (r.passed) toast.success(`Biometric verification passed (${Math.round(r.score * 100)}% match)`);
+    if (r.passed) toast.success(`Identity verified (${Math.round(r.score * 100)}% match)`);
+    else if (inapp) toast.warning("Your photo could not be matched with our records. Upload a government photo ID to continue.");
     else toast.warning(`Face match ${Math.round(r.score * 100)}% is below the 70% threshold. You may retake the photo; a proctor will review.`);
   }
 
@@ -170,8 +213,9 @@ export function ChecksWizard({ exam, attemptId, aadhaarVerified, studentName, in
       language: navigator.language,
       cores: navigator.hardwareConcurrency,
       fingerprint: await fingerprint(parts),
+      ...(inapp ? { mobile: !!device?.mobile, screenShare: screenShared ? "monitor" : "none", extendedDisplay: extended } : {}),
     };
-    const r = await startAttempt({ attemptId, deviceInfo, consent: true });
+    const r = await startAttempt({ attemptId, deviceInfo, consent: true, identityAck: needsId ? identityAck : undefined });
     if (!r.ok) {
       setStarting(false);
       return toast.error(r.error);
@@ -211,6 +255,14 @@ export function ChecksWizard({ exam, attemptId, aadhaarVerified, studentName, in
               <CheckRow icon={Maximize2} ok={fsOk} label="Full-screen support" hint="The exam runs in full screen; leaving it is recorded." />
               <CheckRow icon={Camera} ok={media ? media.camera : null} pending={mediaRequested && !media} label={media?.simulated ? "Camera (simulated, test mode)" : "Camera permission"} hint={media?.error ?? (simulateCamera ? "Required for identity verification and AI proctoring. Test mode: without a webcam a simulated camera is used." : "Required for identity verification and AI proctoring.")} />
               <CheckRow icon={Mic} ok={media ? media.mic : null} pending={mediaRequested && !media} label="Microphone permission" hint="Audio is monitored for voices during the exam." />
+              {inapp ? (
+                <>
+                  <CheckRow icon={Laptop} ok={device ? !device.mobile && device.chromium : null} label="Laptop or desktop with Chrome or Edge" hint={!device ? undefined : device.mobile ? "Phones and tablets cannot be used for proctored exams." : !device.chromium ? "Open this page in the latest Google Chrome or Microsoft Edge." : device.label} />
+                  <CheckRow icon={MonitorUp} ok={screenShared ? true : screenError ? false : null} label="Entire screen shared" hint={screenError ?? (screenShared ? "Keep sharing until you submit; stopping is recorded." : "Required: choose “Entire screen” when the browser asks.")} />
+                  <CheckRow icon={Monitor} ok={!extended} label="Single monitor" hint={extended ? "A second monitor is connected. Disconnect it (or set displays to “Show only on 1”) to continue." : "No second monitor detected."} />
+                  <CheckRow icon={BrainCircuit} ok={ai.ok} pending={ai.ok === null} label="AI proctoring" hint={ai.ok === false ? "AI monitoring could not start on this device; you can continue, and this is recorded for the proctor." : ai.note ?? "Loading the monitoring models…"} />
+                </>
+              ) : null}
             </ul>
             <div className="space-y-3">
               {mediaRequested ? <Webcam ref={camRef} audio allowSimulated={simulateCamera} className="aspect-[4/3] w-full" onStatus={setMedia} /> : (
@@ -219,6 +271,11 @@ export function ChecksWizard({ exam, attemptId, aadhaarVerified, studentName, in
               <Button className="w-full" variant={media?.camera ? "success" : "default"} onClick={() => setMediaRequested(true)} disabled={!!media?.camera}>
                 <Camera /> {media?.camera ? "Camera & mic allowed" : "Allow camera & microphone"}
               </Button>
+              {inapp ? (
+                <Button className="w-full" variant={screenShared ? "success" : "default"} onClick={shareScreen} disabled={screenShared}>
+                  <MonitorUp /> {screenShared ? "Entire screen shared" : "Share entire screen"}
+                </Button>
+              ) : null}
             </div>
           </CardContent>
           <div className="flex justify-between p-5 pt-0">
@@ -230,7 +287,7 @@ export function ChecksWizard({ exam, attemptId, aadhaarVerified, studentName, in
 
       {step === 1 ? (
         <Card>
-          <CardHeader><CardTitle className="font-display flex items-center gap-2"><ScanFace className="h-5 w-5 text-primary" /> Identity verification</CardTitle><CardDescription>Capture a live photo and upload your photo ID. The proctoring service performs biometric face-matching.</CardDescription></CardHeader>
+          <CardHeader><CardTitle className="font-display flex items-center gap-2"><ScanFace className="h-5 w-5 text-primary" /> Identity verification</CardTitle><CardDescription>{inapp ? "Capture a live photo. It is compared with the photo on your admission record." : "Capture a live photo and upload your photo ID. The proctoring service performs biometric face-matching."}</CardDescription></CardHeader>
           <CardContent className="grid gap-5 md:grid-cols-3">
             <div className="space-y-2">
               <Label>1. Live photo</Label>
@@ -242,11 +299,12 @@ export function ChecksWizard({ exam, attemptId, aadhaarVerified, studentName, in
               )}
               <Button variant={photo ? "outline" : "default"} className="w-full" onClick={photo ? () => setPhoto(null) : capture}><Camera /> {photo ? "Retake" : "Capture photo"}</Button>
             </div>
-            <div className="space-y-2">
-              <Label>2. Photo ID document</Label>
+            <div className={cn("space-y-2", inapp && !needsId && "hidden")}>
+              <Label>{inapp ? "2. Government photo ID" : "2. Photo ID document"}</Label>
               <label className={cn("flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-4 text-center text-sm", idPath ? "border-green/50 bg-green/5" : "bg-muted/40 hover:bg-muted")}>
                 {uploadingId ? <Loader2 className="h-7 w-7 animate-spin" /> : idPath ? <BadgeCheck className="h-7 w-7 text-green" /> : <FileImage className="h-7 w-7 text-muted-foreground" />}
-                <span className="font-medium">{idName ?? "Upload Aadhaar / passport / college ID (image)"}</span>
+                <span className="font-medium">{idName ?? "Upload PAN card, Voter ID, Driving Licence or Passport (photo page)"}</span>
+                <span className="text-xs text-muted-foreground">Do not upload Aadhaar.</span>
                 <span className="text-xs text-muted-foreground">JPG or PNG, resized before upload</span>
                 <input type="file" accept="image/*" className="sr-only" onChange={(e) => e.target.files?.[0] && uploadId(e.target.files[0])} />
               </label>
@@ -255,13 +313,13 @@ export function ChecksWizard({ exam, attemptId, aadhaarVerified, studentName, in
               </div>
             </div>
             <div className="space-y-2">
-              <Label>3. Biometric face-match</Label>
+              <Label>{inapp && !needsId ? "2. Face match" : "3. Biometric face-match"}</Label>
               <div className="rounded-xl border bg-card p-4">
                 {identity ? (
                   <div className="text-center">
                     <div className={cn("mx-auto flex h-20 w-20 items-center justify-center rounded-full text-xl font-bold ring-4", identity.passed ? "bg-green/10 text-green ring-green/30" : "bg-destructive/10 text-destructive ring-destructive/30")}>{Math.round(identity.score * 100)}%</div>
                     <div className="mt-2 font-semibold">{identity.passed ? "Verified" : "Below threshold"}</div>
-                    <div className="text-xs text-muted-foreground">Liveness {identity.liveness ? "passed" : "failed"} · threshold 70%</div>
+                    <div className="text-xs text-muted-foreground">{inapp ? (identity.liveness ? "One face in the photo" : "Face not clear") : `Liveness ${identity.liveness ? "passed" : "failed"}`} · threshold 70%</div>
                     <Progress value={identity.score * 100} tone={identity.passed ? "green" : "maroon"} className="mt-3" />
                   </div>
                 ) : (
@@ -271,9 +329,20 @@ export function ChecksWizard({ exam, attemptId, aadhaarVerified, studentName, in
               <Button className="w-full" variant="gold" onClick={verify} loading={verifying} disabled={!photo}><ShieldCheck /> {identity ? "Verify again" : "Verify identity"}</Button>
             </div>
           </CardContent>
+          {needsId ? (
+            <div className="mx-5 mb-5 space-y-3 rounded-xl border border-gold/50 bg-gold/10 p-4 text-sm">
+              <div className="flex items-start gap-2 font-semibold"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> Your photo could not be matched with the photo on our records.</div>
+              {matchNote ? <p>{matchNote}</p> : null}
+              <p>You may retake the photo, or upload a government photo ID above and continue with the exam. A proctor will check your identity from your photo, your ID and the exam recording.</p>
+              <label className="flex items-start gap-3 rounded-lg border bg-card p-3">
+                <Checkbox checked={identityAck} onCheckedChange={(v) => setIdentityAck(v === true)} className="mt-0.5" />
+                <span>I understand that the proctor will verify my identity after the exam, and that <strong>the proctor&apos;s decision is final and binding</strong>. If my identity is not confirmed, my result may be withheld or cancelled.</span>
+              </label>
+            </div>
+          ) : null}
           <div className="flex justify-between p-5 pt-0">
             <Button variant="ghost" onClick={() => setStep(0)}><ArrowLeft /> Back</Button>
-            <Button onClick={() => setStep(2)} disabled={!identity}>Continue <ArrowRight /></Button>
+            <Button onClick={() => setStep(2)} disabled={!identity || (needsId && (!idPath || !identityAck))}>Continue <ArrowRight /></Button>
           </div>
         </Card>
       ) : null}
@@ -288,6 +357,7 @@ export function ChecksWizard({ exam, attemptId, aadhaarVerified, studentName, in
                 "Keep your face visible to the camera; no other person may be in the room.",
                 "No phones, books, headphones or talking. Audio is monitored.",
                 "AI monitoring (eye-tracking, multiple-face and object detection) runs throughout.",
+                ...(inapp ? ["Your entire screen stays shared until you submit; camera and screen snapshots are kept as evidence.", "Use one monitor only. Phones and tablets are not allowed."] : []),
                 "A live proctor may add notes or terminate the attempt for malpractice.",
                 `Answers autosave every 15 s; if disconnected you can resume within ${exam.graceMinutes} min of grace after the end time.`,
                 "The timer continues even if you leave the room. Submission is final.",
@@ -298,7 +368,7 @@ export function ChecksWizard({ exam, attemptId, aadhaarVerified, studentName, in
             </ul>
             <div className="rounded-xl border border-gold/40 bg-gold/10 p-4 text-sm">
               <div className="font-semibold">Data retention notice</div>
-              Your identity photo, ID document, webcam recording and proctoring flags are retained for <strong>5 years</strong> from the exam date as required by UGC regulations, then purged unless a legal hold applies. See the Privacy Policy.
+              Your identity photo, ID document, {inapp ? "camera and screen snapshots" : "webcam recording"} and proctoring flags are retained for <strong>5 years</strong> from the exam date as required by UGC regulations, then purged unless a legal hold applies. See the Privacy Policy.
             </div>
             <label className="flex items-start gap-3 rounded-xl border p-3 text-sm">
               <Checkbox checked={consentProctor} onCheckedChange={(v) => setConsentProctor(v === true)} className="mt-0.5" />
@@ -323,7 +393,7 @@ export function ChecksWizard({ exam, attemptId, aadhaarVerified, studentName, in
             {[
               { l: "Student", v: studentName },
               { l: "Device", v: deviceOk ? "All checks passed" : "Passed with warnings" },
-              { l: "Identity", v: identity ? `${Math.round(identity.score * 100)}% face match · ${identity.passed ? "verified" : "review"}` : "—" },
+              { l: "Identity", v: identity ? (needsId ? "Government ID uploaded · proctor will verify" : `${Math.round(identity.score * 100)}% face match · ${identity.passed ? "verified" : "review"}`) : "—" },
               { l: "Aadhaar", v: aadhaarVerified ? "Verified" : "Not verified" },
               { l: "Consent", v: "Proctoring v1 accepted" },
               { l: "Duration", v: `${exam.durationMinutes} minutes (ends by ${fmtDateTime(exam.endsAt)})` },

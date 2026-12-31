@@ -53,6 +53,10 @@ export type FlagType =
   | "gaze_away"
   | "audio_detected"
   | "phone_detected"
+  | "object_detected"
+  | "screen_share_stopped"
+  | "multiple_monitors"
+  | "ai_unavailable"
   | "fullscreen_exit"
   | "terminated"
   | "identity_failed"
@@ -81,6 +85,13 @@ export type IdentityCheck = {
   liveness_passed?: boolean;
   aadhaar_verified?: boolean;
   verified_at?: string;
+  /** In-app proctoring: how the face match was made and against which reference photo. */
+  method?: "browser" | "vendor" | "simulated";
+  reference_ref?: string | null;
+  match_distance?: number | null;
+  /** Set when the face did not match (or no reference exists): the student uploaded a government ID and accepted
+   * that the proctor's decision on their identity is final. */
+  review_ack_at?: string;
 };
 
 export type DeviceInfo = {
@@ -109,6 +120,10 @@ export const FLAG_LABEL: Record<string, string> = {
   gaze_away: "Gaze away (eye-tracking)",
   audio_detected: "Audio detected",
   phone_detected: "Phone detected",
+  object_detected: "Book / notes detected",
+  screen_share_stopped: "Screen sharing stopped",
+  multiple_monitors: "Second monitor connected",
+  ai_unavailable: "AI monitoring unavailable",
   fullscreen_exit: "Left full screen",
   terminated: "Terminated by proctor",
   identity_failed: "Identity check failed",

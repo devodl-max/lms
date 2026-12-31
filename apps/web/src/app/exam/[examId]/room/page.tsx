@@ -3,7 +3,7 @@ import { requireRole } from "@/lib/auth";
 import { examTitle, finalizeAttempt, loadExam, loadOwnAttempt, loadRoomQuestions } from "@/lib/exam/attempt-server";
 import { attemptEndsAt, canStillWrite } from "@/lib/exam/time";
 import { parseFlags, parseScratchpad, type AnswerMap } from "@/lib/exam/types";
-import { isProctoringSimulated } from "@/lib/exam/proctoring";
+import { isProctoringSimulated, proctoringVendor } from "@/lib/exam/proctoring";
 import { ExamRoom } from "./exam-room";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +34,7 @@ export default async function RoomPage({ params }: { params: Promise<{ examId: s
       endsAt={attemptEndsAt(exam, attempt.started_at).toISOString()}
       serverNow={new Date().toISOString()}
       simulateCamera={isProctoringSimulated()}
+      inapp={proctoringVendor() === "inapp"}
     />
   );
 }

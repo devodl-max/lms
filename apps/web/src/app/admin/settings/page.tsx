@@ -16,7 +16,7 @@ const INTEGRATIONS: { name: string; env: string; real: string; secrets: string[]
   { name: "Email", env: "ADAPTER_EMAIL", real: "resend", secrets: ["RESEND_API_KEY", "EMAIL_FROM"] },
   { name: "Video hosting (primary)", env: "ADAPTER_VIDEO", real: "bunny | cloudflare", secrets: ["BUNNY_STREAM_LIBRARY_ID", "BUNNY_STREAM_API_KEY", "BUNNY_STREAM_CDN_HOST", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_STREAM_API_TOKEN"] },
   { name: "Video backup", env: "ADAPTER_VIDEO_BACKUP", real: "youtube | vimeo", secrets: ["YOUTUBE_OAUTH_TOKEN", "VIMEO_ACCESS_TOKEN"] },
-  { name: "Proctoring", env: "ADAPTER_PROCTORING", real: "mettl", secrets: ["METTL_API_KEY", "METTL_SECRET"] },
+  { name: "Proctoring", env: "ADAPTER_PROCTORING", real: "inapp | mettl", secrets: ["METTL_API_KEY", "METTL_SECRET"] },
   { name: "Turnitin", env: "ADAPTER_TURNITIN", real: "turnitin", secrets: ["TURNITIN_API_URL", "TURNITIN_API_KEY"] },
   { name: "Identity / Aadhaar KYC", env: "ADAPTER_IDENTITY", real: "digilocker", secrets: ["DIGILOCKER_CLIENT_ID", "DIGILOCKER_CLIENT_SECRET"] },
   { name: "Meetings (Teams)", env: "ADAPTER_MEETINGS", real: "graph", secrets: ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "MS_SERVICE_ACCOUNT_UPN"] },

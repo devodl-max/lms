@@ -28,7 +28,13 @@ export function summariseFlags(flags: { severity: FlagSeverity; type: string }[]
  * simulated camera when no webcam is available, so the whole proctored flow can be tested on any machine.
  */
 export function isProctoringSimulated(): boolean {
-  return (process.env.ADAPTER_PROCTORING ?? "mock").toLowerCase() !== "mettl";
+  return proctoringVendor() === "mock";
+}
+
+/** Which proctoring runs: mock (simulated flags), inapp (SSU's own, AI in the browser) or a third-party vendor. */
+export function proctoringVendor(): "mock" | "inapp" | "mettl" {
+  const v = (process.env.ADAPTER_PROCTORING ?? "mock").trim().toLowerCase();
+  return v === "inapp" || v === "mettl" ? v : "mock";
 }
 
 /** Resolve the proctoring adapter (real or mock per ADAPTER_PROCTORING). */
