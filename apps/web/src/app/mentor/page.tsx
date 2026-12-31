@@ -5,7 +5,7 @@ import { PageHeader, StatCard, ActionTile, EmptyState, Section } from "@/compone
 import { Progress, Avatar } from "@/components/ui/primitives";
 import { requireRole } from "@/lib/auth";
 import { getLearners, mentorCap, interactionsThisMonth, mentorSessions } from "@/lib/mentor";
-import { cn, fmtDateTime, fromNow } from "@/lib/utils";
+import { cn, fmtDateTime, fromNow, firstName } from "@/lib/utils";
 import { createAdminClient } from "@/lib/supabase/server";
 import { StackBar } from "@/components/viz";
 import { HeartHandshake, UserX } from "lucide-react";
@@ -23,7 +23,7 @@ export default async function MentorDashboard() {
   const advice = (adv ?? []) as unknown as { id: string; advice: string; created_at: string; student_id: string; faculty: { full_name: string } | null; student: { full_name: string } | null; subjects: { code: string } | null }[];
   return (
     <>
-      <PageHeader title={`Namaste, ${user.full_name.split(" ")[0] || "Mentor"}`} subtitle="Your learners, their risk flags and your next sessions." icon={Users} image="/brand/ssu-iconic-building-wide.webp" />
+      <PageHeader title={`Namaste, ${firstName(user.full_name, "Mentor")}`} subtitle="Your learners, their risk flags and your next sessions." icon={Users} image="/brand/ssu-iconic-building-wide.webp" />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="ssu-card p-4">
           <div className="flex items-center gap-4">

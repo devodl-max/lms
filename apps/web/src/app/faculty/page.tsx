@@ -11,7 +11,7 @@ import { PageHeader, Section, EmptyState } from "@/components/ui/blocks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tile, BarList, StackBar } from "@/components/viz";
-import { fmtTime, fmtDate, cn, fromNow } from "@/lib/utils";
+import { fmtTime, fmtDate, cn, fromNow, firstName } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 const DAY = 86_400_000;
@@ -71,7 +71,7 @@ export default async function FacultyDashboard({ searchParams }: PageProps<"/fac
 
   return (
     <div>
-      <PageHeader title={`Welcome, ${user.full_name?.split(" ")[0] || "Teacher"}`} subtitle="Pick a programme to see its subjects, learners and what needs you today." icon={BookOpen} image="/brand/ssu-iconic-building-wide.webp"
+      <PageHeader title={`Welcome, ${firstName(user.full_name, "Teacher")}`} subtitle="Pick a programme to see its subjects, learners and what needs you today." icon={BookOpen} image="/brand/ssu-iconic-building-wide.webp"
         actions={<Button asChild variant="gold" size="sm"><Link href="/faculty/guide"><Compass /> LMS Guide</Link></Button>} />
 
       {!programs.length ? <EmptyState icon={BookOpen} title="No subjects assigned yet" description="The admin assigns subjects to you. They appear here straight away." /> : (

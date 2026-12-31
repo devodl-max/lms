@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Avatar, Progress } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
-import { fmtDate, fmtDateTime, fmtTime, inr, cn, startOfIstDay, istDayKey } from "@/lib/utils";
+import { fmtDate, fmtDateTime, fmtTime, inr, cn, startOfIstDay, istDayKey, firstName } from "@/lib/utils";
 import { semesterWeek, nextClass, isSameDay, sortDue, overdueCount, type DueItem } from "@/lib/dashboard";
 import { getStudentContext, asRecord, asArray } from "./_lib/data";
 import { ProgressRing } from "./_components/progress-ring";
@@ -139,13 +139,13 @@ export default async function StudentDashboard() {
   const week = semesterWeek(semester?.start_date, semester?.end_date, now);
   const nextExamEvent = (calendar ?? []).find((c) => c.event_type === "exam") ?? (calendar ?? []).find((c) => /examination|exams?\b/i.test(c.title) && !/registration/i.test(c.title));
   const badges = asArray<{ key: string; label: string; awarded_at: string }>(dash.badges);
-  const firstName = (user.full_name || "Student").split(" ")[0];
+  const greetName = firstName(user.full_name, "Student");
   const sessionTitle = (s: { title: string | null; subject_id: string }) => s.title ?? subjName.get(s.subject_id)?.name ?? "Live class";
 
   return (
     <div>
       <PageHeader
-        title={`Welcome back, ${firstName}`}
+        title={`Welcome back, ${greetName}`}
         subtitle={`${program?.name ?? ""} · ${batch?.intake_label ?? ""}`}
         icon={LayoutDashboard}
         image="/brand/ssu-iconic-building-wide.webp"

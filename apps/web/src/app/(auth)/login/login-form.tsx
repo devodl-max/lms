@@ -12,7 +12,7 @@ import { useKeepValuesSubmit } from "@/components/keep-values-submit";
 import { passwordLogin, verifyMfa, emailOtpLogin, verifyEmailOtp, type LoginState } from "./actions";
 
 /** Email + password form shared by the Student and Staff tabs (staff then get the TOTP challenge if enrolled). */
-function PasswordForm({ next, intro, placeholder, action, state, pending }: { next: string; intro: string; placeholder: string; action: (fd: FormData) => void; state: LoginState; pending: boolean }) {
+function PasswordForm({ next, intro, placeholder, action, state, pending, idLabel = "Email (login ID)" }: { next: string; intro: string; placeholder: string; idLabel?: string; action: (fd: FormData) => void; state: LoginState; pending: boolean }) {
   const [captcha, setCaptcha] = React.useState<string | null>(null);
   const onSubmit = useKeepValuesSubmit(action);
   return (
@@ -21,7 +21,7 @@ function PasswordForm({ next, intro, placeholder, action, state, pending }: { ne
       <form onSubmit={onSubmit} className="space-y-3">
         <input type="hidden" name="captcha" value={captcha ?? ""} />
         <input type="hidden" name="next" value={next} />
-        <Field label="Email (login ID)"><div className="relative"><Mail className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" /><Input name="email" type="email" autoComplete="username" required className="pl-10" placeholder={placeholder} /></div></Field>
+        <Field label={idLabel}><div className="relative"><Mail className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" /><Input name="email" type="text" inputMode="email" autoCapitalize="none" spellCheck={false} autoComplete="username" required className="pl-10" placeholder={placeholder} /></div></Field>
         <Field label="Password"><div className="relative"><Lock className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" /><Input name="password" type="password" autoComplete="current-password" required className="pl-10" /></div></Field>
         <div className="-mt-1 text-right text-xs"><Link href="/forgot-password" className="font-semibold text-primary hover:underline">Forgot password?</Link></div>
         <Captcha onToken={setCaptcha} renew={state} />
@@ -72,7 +72,7 @@ export function LoginForm({ next, initialTab, error, sent, email, reset }: { nex
       {error && errorText[error] ? <p className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{errorText[error]}</p> : null}
 
       <TabsContent value="student">
-        <PasswordForm next={next} intro="Use the login ID (email) and password issued to you by the SSU admissions portal." placeholder="you@srisriuniversity.edu.in" action={studentAction} state={studentState} pending={studentPending} />
+        <PasswordForm next={next} intro="Use your university roll number (or the login email) and the password issued to you." idLabel="Roll number or email" placeholder="e.g. 1MSBBA2026XXXX or you@srisriuniversity.edu.in" action={studentAction} state={studentState} pending={studentPending} />
       </TabsContent>
 
       <TabsContent value="staff">

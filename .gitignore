@@ -32,3 +32,8 @@ ig-proctoring*.json
 # Proctoring AI runtime/models copied from node_modules at build time
 apps/web/public/proctoring/wasm/
 apps/web/public/proctoring/faceapi/
+
+# Demo guide with credentials and its screenshots (never commit)
+docs/demo/
+docs/students/
+docs/studentdatalms.xlsx

@@ -2,19 +2,33 @@
 import { redirect } from "next/navigation";
 import { enforceSessionLimit } from "@/lib/session-limit";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { verifyCaptcha, logActivity, isStudentDomain } from "@/lib/auth";
 import { admissionsEnabled } from "@/lib/features";
 
-const schema = z.object({ email: z.string().email(), password: z.string().min(6), captcha: z.string().min(1, "Please complete the CAPTCHA"), next: z.string().optional() });
+const schema = z.object({ email: z.string().trim().min(3, "Enter your email or roll number").max(254), password: z.string().min(6), captcha: z.string().min(1, "Please complete the CAPTCHA"), next: z.string().optional() });
 
 export type LoginState = { error?: string; mfa?: boolean; factorId?: string; challengeId?: string };
+
+/** Roll number → the student's login email (case-insensitive). Only letters, digits, "-" and "/" are accepted. */
+async function emailForRollNo(roll: string): Promise<string | null> {
+  if (!/^[A-Za-z0-9/-]{4,40}$/.test(roll)) return null;
+  const db = createAdminClient();
+  const { data } = await db.from("enrolments").select("student:profiles!enrolments_student_id_fkey(email)").ilike("enrolment_id", roll).limit(1).maybeSingle();
+  return (data?.student as { email?: string | null } | null)?.email ?? null;
+}
 
 export async function passwordLogin(_prev: LoginState, formData: FormData): Promise<LoginState> {
   const parsed = schema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
-  const { email, password, captcha, next } = parsed.data;
+  const { password, captcha, next } = parsed.data;
   if (!(await verifyCaptcha(captcha))) return { error: "CAPTCHA verification failed" };
+  // Students may sign in with their university roll number (stored as the enrolment id) instead of an email.
+  const email = parsed.data.email.includes("@") ? parsed.data.email : await emailForRollNo(parsed.data.email);
+  if (!email) {
+    await logActivity("login.failed", "auth", parsed.data.email, { reason: "unknown roll number" }, { system: true });
+    return { error: "Incorrect login ID or password" };
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -25,7 +39,7 @@ export async function passwordLogin(_prev: LoginState, formData: FormData): Prom
     await logActivity("login.failed", "auth", email, { reason: error.message, code: error.code, status: error.status }, { system: true });
     if (error.status === 429 || /rate limit/i.test(error.message)) return { error: "Too many sign-in attempts from this network. Please wait a minute and try again." };
     if (!error.status || error.status >= 500 || error.name === "AuthRetryableFetchError") return { error: "We could not reach the sign-in service. Check your connection and try again." };
-    return { error: "Incorrect email or password" };
+    return { error: "Incorrect login ID or password" };
   }
 
   // Mandatory TOTP MFA for staff: if enrolled, challenge; if not enrolled, /me/security enforces enrolment.

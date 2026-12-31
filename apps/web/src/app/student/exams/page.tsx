@@ -151,7 +151,7 @@ export default async function StudentExamsPage() {
                                 <div className="text-xs text-muted-foreground">{e.subjects?.code} · {e.max_marks ?? 70} marks</div>
                               </TD>
                               <TD>{fmtDate(e.starts_at)}</TD>
-                              <TD className="whitespace-nowrap">{fmtTime(e.starts_at)} – {fmtTime(e.ends_at)}</TD>
+                              <TD className="whitespace-nowrap">{fmtTime(e.starts_at)} – {fmtDate(e.ends_at) === fmtDate(e.starts_at) ? fmtTime(e.ends_at) : fmtDateTime(e.ends_at)}</TD>
                               <TD>{e.duration_minutes} min</TD>
                               <TD><StatusBadge status={status} /></TD>
                               <TD className="text-right">

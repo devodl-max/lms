@@ -7,6 +7,13 @@ import { tz } from "@date-fns/tz";
 export const APP_TZ = "Asia/Kolkata";
 const inApp = tz(APP_TZ);
 
+/** First name for greetings, skipping titles: "Dr. Priyanka Rath" -> "Priyanka". */
+export function firstName(full: string | null | undefined, fallback = ""): string {
+  const parts = (full ?? "").trim().split(/\s+/).filter(Boolean);
+  const rest = parts.filter((w, i) => !(i < parts.length - 1 && /^(dr|prof|mr|mrs|ms|miss|shri|smt|sri|er)\.?$/i.test(w)));
+  return rest[0] ?? fallback;
+}
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
